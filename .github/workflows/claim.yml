@@ -1,0 +1,102 @@
+name: Claim
+
+# Comment /claim on an open issue to take it: it is assigned to you and gets the "in progress" label. If someone else
+# already has it, the bot says so. Comment /release to give it back (a maintainer's /release frees the issue for
+# everyone). A closed issue loses the "in progress" label.
+# The comment is read from the event payload by github-script, never put in a shell command.
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: claim-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  command:
+    if: github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const LABEL = 'in progress';
+            const comment = context.payload.comment;
+            const command = (comment.body || '').trim().split(/\s+/)[0].toLowerCase();
+            if (command !== '/claim' && command !== '/release') {
+              return;
+            }
+            const user = comment.user.login;
+            const same = (login) => login.toLowerCase() === user.toLowerCase();
+            const maintainer = ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(comment.author_association);
+            const ref = { owner: context.repo.owner, repo: context.repo.repo, issue_number: context.payload.issue.number };
+            const react = (content) => github.rest.reactions.createForIssueComment({
+              owner: context.repo.owner, repo: context.repo.repo, comment_id: comment.id, content });
+            const reply = (text) => github.rest.issues.createComment({ ...ref, body: text });
+
+            const issue = (await github.rest.issues.get(ref)).data;
+            const assignees = issue.assignees.map((a) => a.login);
+
+            if (command === '/claim') {
+              if (issue.state !== 'open') {
+                await react('confused');
+                await reply('This issue is closed, so it cannot be claimed.');
+                return;
+              }
+              const others = assignees.filter((a) => !same(a));
+              if (others.length > 0) {
+                await react('confused');
+                await reply('This issue is already taken by `' + others.join('`, `') + '`. Pick another one, or ask here.');
+                return;
+              }
+              if (!assignees.some(same)) {
+                const result = await github.rest.issues.addAssignees({ ...ref, assignees: [user] });
+                if (!result.data.assignees.some((a) => same(a.login))) {
+                  await react('confused');
+                  await reply('GitHub did not let me assign this issue to `' + user + '`. A maintainer will assign it.');
+                  return;
+                }
+              }
+              await github.rest.issues.addLabels({ ...ref, labels: [LABEL] });
+              await react('+1');
+              return;
+            }
+
+            const mine = assignees.some(same);
+            if (!mine && !maintainer) {
+              await react('confused');
+              await reply('This issue is not assigned to `' + user + '`, so there is nothing to release.');
+              return;
+            }
+            const drop = mine ? assignees.filter(same) : assignees;
+            if (drop.length > 0) {
+              await github.rest.issues.removeAssignees({ ...ref, assignees: drop });
+            }
+            const left = assignees.filter((a) => !drop.includes(a));
+            if (left.length === 0 && issue.labels.some((l) => l.name === LABEL)) {
+              await github.rest.issues.removeLabel({ ...ref, name: LABEL });
+            }
+            await react('+1');
+
+  closed:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const LABEL = 'in progress';
+            if (!context.payload.issue.labels.some((l) => l.name === LABEL)) {
+              return;
+            }
+            await github.rest.issues.removeLabel({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.payload.issue.number, name: LABEL });
