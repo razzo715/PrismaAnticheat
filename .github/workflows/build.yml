@@ -1,0 +1,95 @@
+name: Build and compatibility
+
+# Every push to main, every pull request and on demand: does it build, and does it run where it should?
+# - The Paper/Spigot plugin: built, checked against the Paper 26.3 and PacketEvents 2.14.0 API, and every class
+#   loadable on Java 21 (Paper 1.21.11).
+# - The Fabric mod: built, without PacketEvents inside.
+# The benches are not run here. No secrets and a read-only token.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  paper:
+    name: Plugin on the Paper 26.x API, Java 21 bytecode
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      # The released jar is built against Paper 1.21.11 and PacketEvents 2.12.1 (README). Paper 26.3 needs Java 25,
+      # so its jars are only downloaded (api26Jars) and sim.ApiCheck checks the compiled plugin against them.
+      # Retries: a dropped connection to a Maven repository is not a build failure.
+      - name: Plugin jar, bench classes, Paper 26.3 and PacketEvents 2.14.0 jars
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon -q jar compileBancoJava api26Jars && exit 0
+            echo "::warning::build failed (attempt $attempt of 3): trying again in case it was the network"
+            sleep 15
+          done
+          exit 1
+      - name: Every class, method and field the plugin uses exists in Paper 26.3 and PacketEvents 2.14.0
+        run: |
+          java -cp build/classes/java/banco sim.ApiCheck build/classes/java/main build/api26 | tee apicheck.txt
+          if ! tail -n 1 apicheck.txt | grep -q 'mancanti: 0$'; then
+            echo "::error::the plugin uses API members that Paper 26.3 or PacketEvents 2.14.0 do not have (list above)"
+            exit 1
+          fi
+      - name: Every class loads on Java 21 (Paper 1.21.11)
+        run: python3 .github/scripts/class_version.py 21 'build/libs/PrismaAC-*.jar'
+
+  fabric:
+    name: Fabric mod
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fabric mod jar
+        working-directory: fabric
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon -q build; then
+              exit 0
+            fi
+            echo "build failed (attempt $attempt of 3), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
+      # PacketEvents is GPL-3.0 and this project is Apache 2.0: it must never be bundled in the Fabric jar.
+      # The listing goes to a variable first: with pipefail, "unzip | grep -q" can fail on SIGPIPE and hide a match.
+      - name: No PacketEvents inside the Fabric jar
+        working-directory: fabric
+        run: |
+          found=0
+          for jar in build/libs/*.jar; do
+            case "$jar" in *-sources.jar) continue ;; esac
+            echo "checking $jar"
+            listing=$(unzip -l "$jar")
+            if grep -qiE 'com/github/retrooper/|packetevents[^/]*\.jar' <<< "$listing"; then
+              echo "PacketEvents is bundled in $jar"
+              found=1
+            fi
+          done
+          exit $found
