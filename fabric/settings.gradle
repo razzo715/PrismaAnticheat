@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+// The Fabric server mod. It compiles the platform-independent core straight from the plugin's sources
+// (../src/main/java, see build.gradle) plus the Fabric platform in src/main/java.
+rootProject.name = 'prismaac-fabric'

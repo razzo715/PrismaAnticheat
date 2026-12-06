@@ -1,0 +1,134 @@
+# =====================================================
+#  PrismaAC - staff punishments
+#
+#  You do NOT need to edit this file by hand: everything can be changed in game
+#  with /prisma settings -> Reasons / Punishments. The file stays for backups.
+#
+#  COMMANDS
+#    /punish <player>                    menu with the reasons below
+#    /punish <player> <reason>           applies a reason (asks for confirmation)
+#    /pban <player> <duration> [reason]  free-form ban: 7d, 12h, 30m, 2w, perm
+#    /punban <player>                    removes the ban
+#    /pkick <player> [reason]            kick
+#
+#  DURATIONS AND REPEAT OFFENCES
+#    durate: "7d, 30d, perm" = 7 days the first time, 30 the second,
+#    forever from the third on. Offences are counted in the history
+#    (storico.yml) for that reason. A single entry = always that duration.
+#    Units: m minutes, h hours, d days, w weeks, mo months (30 days).
+#
+#  tipo: BAN, KICK or AVVISO (warning: message to the player + history).
+#  icona: the name of a Minecraft item (DIAMOND_SWORD, FEATHER...).
+#  (The keys of this file are in Italian: motivi = reasons, nome = name,
+#  tipo = type, durate = durations, motivo = reason text, icona = icon.)
+# =====================================================
+
+motivi:
+  killaura:
+    nome: "Killaura / Aimbot"
+    tipo: BAN
+    durate: "30d, perm"
+    motivo: "Use of killaura or aimbot"
+    icona: DIAMOND_SWORD
+  reach:
+    nome: "Reach / Hitbox"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Modified reach or hitboxes"
+    icona: IRON_SWORD
+  autoclicker:
+    nome: "Autoclicker"
+    tipo: BAN
+    durate: "7d, 30d, perm"
+    motivo: "Use of an autoclicker"
+    icona: STONE_BUTTON
+  antiknockback:
+    nome: "Antiknockback"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Use of antiknockback"
+    icona: SLIME_BALL
+  autototem:
+    nome: "AutoTotem"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Use of autototem"
+    icona: TOTEM_OF_UNDYING
+  crystal:
+    nome: "AutoCrystal / AutoAnchor"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Use of auto crystal or auto anchor"
+    icona: END_CRYSTAL
+  movimento:
+    nome: "Fly / Speed / Movement"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Modified movement (fly, speed)"
+    icona: FEATHER
+  scaffold:
+    nome: "Scaffold / Nuker"
+    tipo: BAN
+    durate: "14d, 30d, perm"
+    motivo: "Scaffold or nuker"
+    icona: SCAFFOLDING
+  xray:
+    nome: "X-ray"
+    tipo: BAN
+    durate: "7d, 30d, perm"
+    motivo: "X-ray"
+    icona: DIAMOND_ORE
+  bot:
+    nome: "Baritone / bot"
+    tipo: BAN
+    durate: "7d, 30d, perm"
+    motivo: "Automated bot (Baritone)"
+    icona: COMPASS
+  client:
+    nome: "Cheat client"
+    tipo: BAN
+    durate: "30d, perm"
+    motivo: "Cheat client (found by the client check)"
+    icona: ENDER_EYE
+  abuso:
+    nome: "Bug abuse"
+    tipo: BAN
+    durate: "3d, 7d, 30d"
+    motivo: "Bug abuse"
+    icona: COMMAND_BLOCK
+  espulsione:
+    nome: "Kick"
+    tipo: KICK
+    durate: ""
+    motivo: "Suspicious behavior"
+    icona: LEATHER_BOOTS
+  avviso:
+    nome: "Warning"
+    tipo: AVVISO
+    durate: ""
+    motivo: "Suspicious behavior: you are being watched by the staff"
+    icona: PAPER
+
+# Messages. %player% player, %reason% reason, %duration% duration,
+# %expires% expiry, %staff% who punished. "|" = new line.
+messaggi:
+  schermata-ban: "&c&lYou have been banned|&7Reason: &f%reason%|&7Duration: &f%duration%|&7Expires: &f%expires%|&7Staff: &f%staff%"
+  schermata-kick: "&6&lYou have been kicked|&7Reason: &f%reason%"
+  avviso: "&c&lSTAFF WARNING: &f%reason%"
+  # Line added at the bottom of the ban screen (empty = nothing).
+  ricorso: "&7Appeal: &bask on our Discord"
+  staff: "&8[&bPrisma&8] &f%player% &7punished by &f%staff%&7: &c%type% &f%reason% &8(%duration%)"
+  pubblico: "&c%player% &7has been removed from the server for &f%reason%"
+
+# Chat announcement to everyone when someone is banned or kicked.
+annuncio-pubblico: false
+
+# If you already use a ban plugin (LiteBans, EssentialsX, AdvancedBan...) you can
+# have PrismaAC run ITS commands instead of the Bukkit ban list.
+# %player% %reason% %duration% (short form: 7d, 12h, perm)
+comandi-esterni:
+  attivi: false
+  ban: "ban %player% %reason%"
+  tempban: "tempban %player% %duration% %reason%"
+  kick: "kick %player% %reason%"
+  unban: "pardon %player%"

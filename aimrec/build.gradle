@@ -1,0 +1,56 @@
+plugins {
+    // 1.21.11 is obfuscated, so this is the remapping flavour of Loom (../fabric uses the plain one for 26.x)
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.version
+group = project.group
+
+base {
+    archivesName = 'aimrec'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // Only the Fabric API modules the mod uses, each bundled in the jar
+    def fabricModules = [
+            "fabric-api-base:${project.fabric_api_base_version}",
+            "fabric-key-binding-api-v1:${project.fabric_key_binding_version}",
+            "fabric-lifecycle-events-v1:${project.fabric_lifecycle_events_version}",
+            "fabric-rendering-v1:${project.fabric_rendering_version}",
+            "fabric-resource-loader-v1:${project.fabric_resource_loader_version}",
+    ]
+    fabricModules.each { m ->
+        modImplementation "net.fabricmc.fabric-api:${m}"
+        include "net.fabricmc.fabric-api:${m}"
+    }
+}
+
+processResources {
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') {
+        expand 'version': version
+    }
+    from('..') {
+        include 'LICENSE'
+        into 'META-INF'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}

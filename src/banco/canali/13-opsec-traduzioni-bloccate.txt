@@ -1,0 +1,6 @@
+# client: protection that blocks the translations, vanilla brand
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# modcheck: bloccato
+# atteso: modcheckMismatch
+config minecraft:brand vanilla
+config fine

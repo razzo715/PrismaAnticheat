@@ -1,0 +1,11 @@
+PrismaAC
+Copyright 2026 The PrismaAC Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes the weights of the MX aim neural network
+(ml/mx-aim-rnn.dat, originally m1-rnn.dat) by kireiko, released into the
+public domain under the Unlicense.
+
+Credits for the techniques studied in other projects are listed in
+THIRD-PARTY.md.

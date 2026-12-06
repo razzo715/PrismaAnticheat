@@ -1,0 +1,6 @@
+# client: Meteor Client, ServerSpoof on (vanilla brand, channels blocked)
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# modcheck: trovato Meteor Client
+# atteso: modcheckMismatch
+config minecraft:brand vanilla
+config fine

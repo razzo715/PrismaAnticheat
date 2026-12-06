@@ -1,0 +1,5 @@
+{
+  "key.aimrec.toggle": "Aim recording (start/stop)",
+  "aimrec.started": "Aim recording ON: %s",
+  "aimrec.stopped": "Aim recording OFF, saved in .minecraft/prisma-aim"
+}

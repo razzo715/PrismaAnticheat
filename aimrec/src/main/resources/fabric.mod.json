@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "aimrec",
+  "version": "${version}",
+  "name": "Prisma Aim Recorder",
+  "description": "Records how you aim (mouse, rotations, target, clicks) to CSV files in .minecraft/prisma-aim, for the PrismaAC bench. Read only: it sends nothing and changes nothing.",
+  "authors": ["PrismaAC"],
+  "license": "Apache-2.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.prisma.aimrec.AimRec"]
+  },
+  "mixins": ["aimrec.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api-base": "*",
+    "fabric-key-binding-api-v1": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-rendering-v1": "*",
+    "fabric-resource-loader-v1": "*"
+  }
+}

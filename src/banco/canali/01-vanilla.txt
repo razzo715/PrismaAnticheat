@@ -1,0 +1,5 @@
+# client: Vanilla 1.21.11
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+config minecraft:brand vanilla
+config fine

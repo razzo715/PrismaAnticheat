@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.prisma.ac.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [],
+  "server": [
+    "ChunkMapAccessor",
+    "ConnectionMixin",
+    "BlockItemMixin",
+    "EndCrystalItemMixin",
+    "LivingEntityMixin",
+    "PistonBaseBlockMixin",
+    "ServerGamePacketListenerMixin",
+    "ServerEntityMixin",
+    "ServerLevelMixin",
+    "ServerWaypointManagerMixin",
+    "TrackedEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

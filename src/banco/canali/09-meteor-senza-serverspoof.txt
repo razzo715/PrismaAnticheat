@@ -1,0 +1,7 @@
+# client: Meteor Client, ServerSpoof off (Fabric brand and channels)
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# modcheck: trovato Meteor Client
+# atteso: nessuno (the modcheck flags Meteor on its own: the brand does not lie)
+config minecraft:brand fabric
+config c:register fabric:registry/sync c:version
+config fine

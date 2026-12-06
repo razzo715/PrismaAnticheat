@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "prismaac",
+  "version": "${version}",
+  "name": "PrismaAC",
+  "description": "Server-side anticheat: exact movement physics, combat and aim checks, anti-ESP and anti-xray.",
+  "authors": ["PrismaAC"],
+  "license": "Apache-2.0",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["dev.prisma.ac.fabric.PrismaFabric"]
+  },
+  "mixins": ["prismaac.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "packetevents": "*"
+  }
+}

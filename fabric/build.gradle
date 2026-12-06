@@ -1,0 +1,113 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.version
+group = project.group
+
+base {
+    archivesName = 'PrismaAC-fabric'
+}
+
+repositories {
+    // PacketEvents (Fabric build)
+    maven { url = 'https://repo.codemc.io/repository/maven-releases/' }
+    mavenCentral()
+}
+
+// The platform-independent core comes from the plugin's own sources: no copy, and if a core file starts using
+// Bukkit this build stops compiling. Keep this list in sync with the packages that must not import Bukkit.
+def core = '../src/main/java'
+def corePatterns = [
+        'dev/prisma/ac/Settings.java',
+        'dev/prisma/ac/check/**',
+        'dev/prisma/ac/data/**',
+        'dev/prisma/ac/physics/**',
+        'dev/prisma/ac/prediction/**',
+        'dev/prisma/ac/math/**',
+        'dev/prisma/ac/ml/**',
+        'dev/prisma/ac/util/**',
+        'dev/prisma/ac/log/**',
+        'dev/prisma/ac/record/**',
+        'dev/prisma/ac/mitigation/**',
+        'dev/prisma/ac/platform/**',
+        'dev/prisma/ac/gui/Lang.java',
+        'dev/prisma/ac/gui/Levels.java',
+        'dev/prisma/ac/gui/Theme.java',
+        'dev/prisma/ac/staff/PunishReason.java',
+        'dev/prisma/ac/modcheck/ModCheck.java',
+        'dev/prisma/ac/compat/Floodgate.java',
+        'dev/prisma/ac/listener/RotationListener.java',
+        'dev/prisma/ac/listener/EntityTrackListener.java',
+        'dev/prisma/ac/listener/ExtraPacketListener.java',
+        'dev/prisma/ac/listener/TeleportMonitor.java',
+        'dev/prisma/ac/esp/AntiXrayCore.java',
+        'dev/prisma/ac/esp/BlockTable.java',
+        'dev/prisma/ac/esp/ChunkObfuscator.java',
+        'dev/prisma/ac/esp/DepthMask.java',
+        'dev/prisma/ac/esp/EdgeCache.java',
+        'dev/prisma/ac/esp/EspPacketListener.java',
+        'dev/prisma/ac/esp/FakeStatsFilter.java',
+        'dev/prisma/ac/esp/LocatorBarDirection.java',
+        'dev/prisma/ac/esp/ShieldWatch.java',
+        'dev/prisma/ac/esp/SightModel.java',
+]
+def coreExcludes = [
+        'dev/prisma/ac/physics/BukkitBlocks.java',
+        'dev/prisma/ac/log/ReplayService.java',
+        'dev/prisma/ac/mitigation/MitigationListener.java',
+]
+
+sourceSets {
+    main {
+        java {
+            // the Fabric platform lives only in dev.prisma.ac.fabric; the filters apply to both folders
+            srcDir core
+            include corePatterns + ['dev/prisma/ac/fabric/**']
+            exclude coreExcludes
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // 26.x is not obfuscated: no mappings line, plain implementation (this Loom has no remapping step)
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // PacketEvents for Fabric: a separate mod the server installs (GPL-3.0, so it is not bundled in this jar).
+    // Compiled against its API only (the Mojang-names build); the full mod is on the dev runtime classpath.
+    compileOnly "com.github.retrooper:packetevents-fabric-official:${project.packetevents_version}"
+    compileOnly "com.github.retrooper:packetevents-api:${project.packetevents_version}"
+    localRuntime "com.github.retrooper:packetevents-fabric:${project.packetevents_version}"
+
+    // YAML for config.yml and the explanations (Paper ships it, the Fabric server does not)
+    implementation "org.yaml:snakeyaml:${project.snakeyaml_version}"
+    include "org.yaml:snakeyaml:${project.snakeyaml_version}"
+}
+
+processResources {
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') {
+        expand 'version': version
+    }
+    // the shared resources: default config, explanations, the aim network's weights
+    from('../src/main/resources') {
+        include 'config.yml', 'punizioni.yml', 'lang/**', 'ml/**'
+    }
+    from('..') {
+        include 'LICENSE', 'NOTICE', 'THIRD-PARTY.md'
+        into 'META-INF'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

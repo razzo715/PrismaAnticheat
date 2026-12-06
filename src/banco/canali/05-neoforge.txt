@@ -1,0 +1,6 @@
+# client: NeoForge
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+config minecraft:brand neoforge
+config minecraft:register neoforge:register neoforge:network neoforge:frozen_registry_sync_start
+config fine

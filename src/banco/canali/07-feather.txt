@@ -1,0 +1,6 @@
+# client: Feather (Fabric)
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+config minecraft:brand Feather Fabric
+config c:register fabric:registry/sync feather:client
+config fine

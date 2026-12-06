@@ -1,0 +1,5 @@
+{
+  "key.aimrec.toggle": "Registrazione mira (avvia/ferma)",
+  "aimrec.started": "Registrazione mira ATTIVA: %s",
+  "aimrec.stopped": "Registrazione mira FERMA, salvata in .minecraft/prisma-aim"
+}

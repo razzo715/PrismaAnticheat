@@ -1,0 +1,7 @@
+# client: Bedrock UUID, Floodgate not installed on this server (it is on the proxy)
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# uuid: bedrock
+# floodgate: assente
+# atteso: nessuno (it cannot be verified)
+config minecraft:brand Geyser
+config fine

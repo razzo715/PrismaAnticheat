@@ -1,0 +1,144 @@
+name: PrismaAC
+version: '${version}'
+main: dev.prisma.ac.PrismaPlugin
+api-version: '1.21'
+author: PrismaAC
+description: Modular anticheat - aim, prediction-based movement, combat, world
+# Optional. If it is missing, PrismaAC downloads it into plugins/ (packetevents.autoInstall) and asks for a restart.
+softdepend:
+  - packetevents
+
+commands:
+  prisma:
+    description: PrismaAC main command (/prisma settings opens the menu)
+    usage: /prisma
+    aliases: [pac, ac]
+    permission: prisma.admin
+  # The staff commands have PrismaAC-only names. /ban /punish /unban /kick /freeze /ss
+  # /vanish /sc /staffchat /schat are shortcuts registered on the first tick, only if no other
+  # plugin uses them (staffCommands in config.yml): no clashes with EssentialsX, LiteBans, AdvancedBan.
+  pban:
+    description: Ban - without a reason it opens the menu (suggested reasons or an ad-hoc ban). Also /ban and /punish if free
+    usage: /pban <player> [duration|reason] [reason...]
+    aliases: [punisci]
+    permission: prisma.punish
+  punban:
+    description: Removes a ban. Also /unban if free
+    usage: /punban <player>
+    aliases: [psbanna]
+    permission: prisma.unban
+  pkick:
+    description: Kicks a player. Also /kick if free
+    usage: /pkick <player> [reason]
+    permission: prisma.kick
+  pstaffchat:
+    description: Staff-only chat (/psc alone toggles it, or # in front of the message). Also /sc if free
+    usage: /psc [message]
+    aliases: [psc]
+    permission: prisma.staffchat
+  pfreeze:
+    description: Freezes a player for a check (again to release them). Also /freeze and /ss if free
+    usage: /pfreeze <player>
+    aliases: [congela]
+    permission: prisma.freeze
+  banwave:
+    description: Banwave - automatic bans go out all together (if enabled in /prisma settings)
+    usage: /banwave [list|add|remove|start|clear]
+    aliases: [ondata]
+    permission: prisma.banwave
+  pvanish:
+    description: Disappear for players (also from the tab list). Also /vanish if free
+    usage: /pvanish [player|list]
+    aliases: [sparisci]
+    permission: prisma.vanish
+  sus:
+    description: The sus list - who is most likely cheating
+    usage: /sus [list|tp|info|back|clear]
+    aliases: [suslist, sospetti]
+    permission: prisma.sus
+  bot:
+    description: Invisible bot above a player's head - only a killaura hits it
+    usage: /bot check <player> | /bot stop <player> | /bot list
+    aliases: [pbot, aurabot]
+    permission: prisma.test
+  segnala:
+    description: Reports a player to the staff (also /report, if no other plugin uses it)
+    usage: /segnala <player> [reason]
+    permission: prisma.report
+
+permissions:
+  prisma.report:
+    description: /segnala and /report (if no other plugin uses it)
+    default: true
+  # Security: NOT a child of prisma.admin. From the menu you can write commands that
+  # the console runs (punishment ladder, external ban commands): with prisma.admin alone a
+  # moderator could get op from the console.
+  prisma.admin.console:
+    description: Write from the menu the commands the console runs (punishment ladder, external ban commands). Only for those who can already use the console
+    default: op
+  prisma.admin:
+    description: Access to the PrismaAC commands and /prisma settings
+    default: op
+    children:
+      prisma.punish: true
+      prisma.ban: true
+      prisma.unban: true
+      prisma.kick: true
+      prisma.test: true
+      prisma.vanish: true
+      prisma.vanish.others: true
+      prisma.vanish.see: true
+      prisma.sus: true
+      prisma.staffchat: true
+      prisma.freeze: true
+      prisma.banwave: true
+  prisma.punish:
+    description: /ban with the suggested reasons, punishment suggestions
+    default: op
+  prisma.ban:
+    description: Ad-hoc ban (/ban <p> <duration> <reason> and from the menu)
+    default: op
+    children:
+      prisma.punish: true
+  prisma.unban:
+    description: /unban and unbanning from the menu
+    default: op
+  prisma.kick:
+    description: /kick and kicking from the menu
+    default: op
+  prisma.staffchat:
+    description: Read and write in the staff chat
+    default: op
+  prisma.freeze:
+    description: /freeze and the freeze alerts
+    default: op
+  prisma.banwave:
+    description: /banwave, adding to and removing from the queue, launching the wave
+    default: op
+  prisma.test:
+    description: Active tests (autototem, knockback, bot, lure) from /prisma test, /bot and the /punish menu
+    default: op
+  prisma.immune:
+    description: Cannot be punished by the staff or by the ladder
+    default: false
+  prisma.bypass:
+    description: Completely ignores the checks
+    default: false
+  prisma.esp.bypass:
+    description: Sees all entities even behind walls (no anti-ESP). Do not give it to players
+    default: false
+  prisma.xray.bypass:
+    description: Sees the whole real world even below the deepslate (no fake rock)
+    default: false
+  prisma.vanish:
+    description: Use /vanish on yourself
+    default: op
+  prisma.vanish.others:
+    description: Vanish other players
+    default: op
+  prisma.vanish.see:
+    description: See who is vanished (staff)
+    default: op
+  prisma.sus:
+    description: Sus list, teleport to suspects, notifications
+    default: op

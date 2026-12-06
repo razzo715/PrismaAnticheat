@@ -1,0 +1,4 @@
+# client: bot (no brand)
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: noBrand
+config fine

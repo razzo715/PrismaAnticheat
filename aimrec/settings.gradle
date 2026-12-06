@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+// aimrec: a client-only Fabric mod for Minecraft 1.21.11 that records how a player aims, for the bench
+// Its own build: it shares nothing with the plugin or with the Fabric server port in ../fabric.
+rootProject.name = 'aimrec'

@@ -1,0 +1,9 @@
+# client: Fabric, a mod registers a channel after the join, strict mode
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# severo: si
+# atteso: changedMidGame
+config minecraft:brand fabric
+config c:register fabric:registry/sync
+config fine
+decidi
+play minecraft:register tardi:canale

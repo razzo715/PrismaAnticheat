@@ -1,0 +1,6 @@
+# client: Lunar Client
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+config minecraft:brand lunarclient:v2.18.3-2451
+config fine
+play minecraft:register lunar:apollo

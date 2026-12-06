@@ -1,0 +1,7 @@
+# client: Bedrock via Geyser/Floodgate
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# uuid: bedrock
+# floodgate: si
+# atteso: nessuno (Bedrock excluded)
+config minecraft:brand Geyser
+config fine

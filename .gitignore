@@ -1,0 +1,41 @@
+# Gradle
+.gradle/
+build/
+run/
+out/
+.kotlin/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# Tools
+node_modules/
+__pycache__/
+*.pyc
+
+# JVM crash dumps and recordings
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+*.jfr
+
+# Aim recordings (aimrec mod): they stay on the player's PC, never in the repo
+prisma-aim/
+aim-*.csv
+aim-*.csv.gz
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local archives
+*.zip

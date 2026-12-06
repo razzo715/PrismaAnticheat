@@ -1,0 +1,8 @@
+# client: Fabric + Fabric API
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+config minecraft:brand fabric
+config c:version (2 byte)
+config c:register fabric:registry/sync fabric:registry/sync/direct c:version c:register
+config fine
+play minecraft:register fabric:screen_handler fabric:attachment_sync_v1

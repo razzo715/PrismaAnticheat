@@ -1,0 +1,7 @@
+# client: Meteor Client, ServerSpoof on but one channel gets through anyway
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# modcheck: trovato Meteor Client
+# atteso: vanillaWithChannels
+config minecraft:brand vanilla
+config c:version (2 byte)
+config fine

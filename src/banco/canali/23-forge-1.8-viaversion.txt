@@ -1,0 +1,5 @@
+# client: Forge 1.8 translated by ViaVersion
+# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# atteso: nessuno
+play MC|Brand fml,forge
+play REGISTER FML|HS FML FML|MP FORGE
