@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.prisma"
-version = "0.12.1"
+version = "0.12.2"
 
 // Paper 1.21.11 needs Java 21 at runtime, but you do NOT need JDK 21
 // installed to compile: any JDK 21 or newer will do.

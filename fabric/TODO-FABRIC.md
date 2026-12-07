@@ -1,6 +1,6 @@
 # Fabric 26.3 port: what is left
 
-Build: `cd fabric; JAVA_HOME=<jdk-25>; ./gradlew --no-daemon build` → `build/libs/PrismaAC-fabric-0.12.1.jar`.
+Build: `cd fabric; JAVA_HOME=<jdk-25>; ./gradlew --no-daemon build` → `build/libs/PrismaAC-fabric-<version>.jar`.
 The mod compiles the core from `../src/main/java` (patterns in `build.gradle`); Fabric-only code is in
 `src/main/java/dev/prisma/ac/fabric`. Core files must not import Bukkit (use `dev.prisma.ac.platform`).
 PacketEvents is GPL-3.0: it is NOT bundled, the server installs the `packetevents` Fabric mod.
