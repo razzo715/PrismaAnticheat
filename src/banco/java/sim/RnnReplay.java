@@ -37,7 +37,7 @@ final class RnnReplay {
         }
     }
 
-    /** PrismaAC's factory values. */
+    /** The stricter rule: speedNorm 1.5, the model's threshold, 3 windows out of 5. */
     static final Rule OURS = new Rule("ours", 1.5, 0.0, 5, 3);
     /** MX 5.4 as shipped: no speed normalization, every window above 0.6 is a flag. */
     static final Rule MX = new Rule("MX", 0.0, 0.6, 1, 1);

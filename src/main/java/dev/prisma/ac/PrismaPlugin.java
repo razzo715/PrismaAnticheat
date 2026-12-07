@@ -173,6 +173,8 @@ public final class PrismaPlugin extends JavaPlugin {
         dev.prisma.ac.platform.Platform.set(new dev.prisma.ac.compat.BukkitPlatform(this));
         dev.prisma.ac.compat.BukkitPlatform.loadSettings(settings, getConfig());
         this.recorder = new RecorderService(getDataFolder());
+        // the starting model in the jar, only when the server has no model.yml: a retrained one is never replaced
+        AimModel.installDefault(getDataFolder(), getLogger());
         this.model.load(new java.io.File(getDataFolder(), "model.yml"), getLogger());
         // v10: MX's aim network (weights in the jar)
         dev.prisma.ac.ml.rnn.RnnService.start(getLogger());

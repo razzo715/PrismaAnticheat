@@ -39,17 +39,15 @@ import dev.prisma.ac.math.MathUtil;
  * {@code minPitchQuanta} quanta: a hand that keeps the pitch almost still moves it by one or two quanta, and there
  * the residual is all rounding.
  * <p>
- * The pitch rule is OFF by default ({@code maxPitchScore} 0). On the real recordings (bench Traccia) it separates:
- * retrained AI 0.28 at the lowest, legit players never below 0.62; tested value 0.40. But on the AuraSim bench it
- * flags simulated humans whose pitch is very smooth (an exact controller), so it waits for more legit recordings.
- * With the factory settings the retrained AI aim is not caught.
+ * The pitch rule is OFF by default ({@code maxPitchScore} 0). On the real recordings (bench Traccia) legit players
+ * never go below 0.62; tested value 0.40. But on the AuraSim bench it flags simulated humans whose pitch is very
+ * smooth (an exact controller), so it waits for more legit recordings.
  * <p>
  * Without a locked mouse quantum (controller, gamepad mod, touch screen: the view turns by a stick value times the
  * sensitivity, a smooth function with no rounding) the check gives no verdict.
  *
- * <h3>First phase</h3>
- * Alerts off by default: the flags only go to the flag log, so the thresholds are chosen on real players before
- * anyone is warned.
+ * <h3>Alerts</h3>
+ * {@code punishable: 0} by default: it sends alerts, a staff member decides.
  */
 public final class AimDeterminismCheck extends Check {
 

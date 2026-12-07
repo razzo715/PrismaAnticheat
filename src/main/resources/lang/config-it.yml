@@ -627,8 +627,12 @@ checks:
   # -------------------------------------------------
   # MODEL - modello addestrato sui tuoi dati
   #
-  # Resta spento finche' non metti model.yml in plugins/PrismaAC/.
-  # Si genera con: python3 tools/train_model.py plugins/PrismaAC/records
+  # Nel jar c'e' un modello di partenza, addestrato su un solo giocatore
+  # onesto: all'avvio si copia in plugins/PrismaAC/model.yml se quel file
+  # manca, e un model.yml gia' presente non viene mai sostituito. Meglio
+  # riaddestrarlo sui tuoi giocatori: registra con /prisma record, poi
+  # python3 tools/train_model.py plugins/PrismaAC/records
+  # Senza model.yml il check resta spento.
   # Giudica blocchi da 40 rotazioni (2 secondi), solo in combattimento: entro
   # combatWindow ms da un colpo. Ogni blocco aggiunge i suoi indizi a una somma
   # che si spegne col tempo: un blocco da umano ne toglie, un blocco strano da
@@ -639,10 +643,12 @@ checks:
   #   come nelle registrazioni su cui e' stato addestrato il modello.
   # halfLife: secondi in cui la somma si dimezza.
   # maxBlock: il massimo che un blocco puo' aggiungere o togliere.
+  # hitCancelMs: 0 di fabbrica: manda solo gli alert, non annulla colpi e non
+  # punisce.
   # -------------------------------------------------
   model:
     enabled: true
-    hitCancelMs: 3000
+    hitCancelMs: 0
     falseFlagHours: 100.0
     halfLife: 30.0
     maxBlock: 3.0
@@ -726,10 +732,12 @@ checks:
   #              finestra prima di darla alla rete. Da sola la rete di MX
   #              segnala soprattutto chi gira veloce (umano veloce: 44-49%
   #              delle finestre sopra soglia); normalizzata: 1-4%.
-  #              0 = come MX, sconsigliato.
-  #   threshold  0 = quella del modello (0.911)
+  #              0 = nessuna normalizzazione, come MX.
+  #   threshold  sopra questa una finestra e' sospetta; 0 = quella del
+  #              modello (0.911)
   #   history / needed   segnala con 'needed' finestre sopra soglia sulle
-  #              ultime 'history' (3 su 5 = circa 40 s di combattimento)
+  #              ultime 'history' (1 su 1 = ogni finestra, come MX; 3 su 5 =
+  #              circa 40 s di combattimento)
   #   standalone 0 = secondo parere: segnala solo se un altro check
   #              di mira o d'aura ha segnalato negli ultimi corroborateMs.
   #              Contro chi strafa la rete da' agli umani gli stessi valori
@@ -741,11 +749,11 @@ checks:
   rnn:
     enabled: true
     window: 150
-    speedNorm: 1.5
-    threshold: 0.0
-    history: 5
-    needed: 3
-    standalone: 0
+    speedNorm: 0.0
+    threshold: 0.6
+    history: 1
+    needed: 1
+    standalone: 1
     corroborateMs: 60000
     combatWindow: 3000.0
     hitCancelMs: 0
@@ -1258,10 +1266,10 @@ checks:
   # Non preso: una spinta alzata solo dentro una corrente.
   # Nuovo, non ancora provato su registrazioni di una barca vera. Nessuna
   # correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   boatphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1296,10 +1304,10 @@ checks:
   # zombie, cammelli e lama.
   # Nuovo, non ancora provato su registrazioni di un cavallo vero. Nessuna
   # correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   horsephysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1326,10 +1334,10 @@ checks:
   # striderphysics).
   # Nuovo, non ancora provato su registrazioni di un maiale vero. Nessuna
   # correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   pigphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1356,10 +1364,10 @@ checks:
   # caricato, uno strider che cavalca un altro strider.
   # Nuovo, non ancora provato su registrazioni di uno strider vero. Nessuna
   # correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   striderphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1612,10 +1620,10 @@ checks:
   # enabled: false = quei tick si saltano esattamente come prima.
   # Nuovo, non ancora provato su registrazioni di un lancio vero. Nessuna
   # correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   riptidephysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.003
     maxAdvantage: 0.3
@@ -1736,10 +1744,10 @@ checks:
   # giudicati.
   # mitigate: 0 = nessuna correzione (1 = colpi annullati per un po' dopo un
   # flag).
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   movefix:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     minGap: 2.0
@@ -1878,20 +1886,17 @@ checks:
   #   il suo passo mediano), sospetto sotto questo valore; 0 = spenta (di
   #   fabbrica). Un modello addestrato con pesi che nessuno conosce tiene lo
   #   stesso passo verticale nelle stesse situazioni. Valore provato 0.40:
-  #   sulle registrazioni vere l'AI di LiquidBounce riaddestrata scende a
-  #   0.28 e i giocatori legit restano da 0.62 in su, ma al banco flagga
-  #   umani simulati con un pitch molto liscio. Spenta, l'AI riaddestrata non
-  #   viene presa.
+  #   sulle registrazioni vere i giocatori legit restano da 0.62 in su, ma al
+  #   banco flagga umani simulati con un pitch molto liscio.
   #   minPitchQuanta: il pitch si giudica solo se il suo passo mediano vale
   #   almeno tanti passi del mouse; passi piu' piccoli sono arrotondamento.
   # Nessun verdetto senza la sensibilita' del mouse bloccata (controller, mod
   # per gamepad e schermi touch girano la visuale in modo liscio, senza
   # arrotondamento). Non Bedrock.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag, per
-  # scegliere la soglia prima sui giocatori veri.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   determinism:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.5
@@ -2169,10 +2174,10 @@ checks:
   # tiri a un bersaglio fermo o a uno che corre in linea dritta. Bedrock
   # escluso. mitigate: 0 = nessuna correzione (1 = uso degli oggetti e
   # piazzamenti annullati per un po' dopo un flag).
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   projectileaim:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     minDistance: 15.0
@@ -2314,10 +2319,10 @@ checks:
   #   tickOrder  0 = spento (ViaVersion sul proxy: le fini tick sono finte)
   # Solo client nativi 1.21.4-1.21.11; Bedrock escluso; i colpi ai cristalli
   # sono di autocrystal. Nessuna correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   autoweapon:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 1.0
     reward: 0.02
@@ -2524,10 +2529,10 @@ checks:
   #                  linea tiene fuori il caso
   #   settleMs       ms in cui un caso aspetta la traccia dei blocchi del server
   #   slotTicks      tick del client ignorati dopo un cambio di slot
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   droppedattack:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     hitCancelMs: 0
     maxBuffer: 3.0
@@ -2893,12 +2898,12 @@ checks:
   # finestre certe), Bedrock.
   # Separato da criticals: quello giudica i singoli colpi e li annulla,
   # questo giudica il tempismo su molti tentativi.
-  # alerts: 0, punishable: 0 e mitigate: 0 di fabbrica: i flag vanno solo nel
-  # log dei flag.
+  # punishable: 0 e mitigate: 0 di fabbrica: manda gli alert, decide uno
+  # dello staff.
   # -------------------------------------------------
   smartcrit:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     window: 64
@@ -2992,10 +2997,10 @@ checks:
   # Nessun verdetto con /tick rate diverso da 20, /tick freeze o step, subito
   # dopo un teletrasporto, su Bedrock e sui client vecchi. Nessuna correzione:
   # un client rallentato non guadagna strada.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   timerdeficit:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.25
@@ -3416,10 +3421,10 @@ checks:
   #   combatMs           in combattimento = un colpo entro questi ms
   # Tenere shift per tutto il ponte non fa cicli. Client prima della 1.21.2
   # (senza il pacchetto dei tasti) e Bedrock non giudicati. Nessuna correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   edgetiming:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxK: 3
     maxRelease: 1
@@ -3454,10 +3459,10 @@ checks:
   # Una caduta frenata prima del pavimento (acqua gia' presente, ragnatele,
   # scale) e un clic fuori portata non si giudicano. Client prima della 1.21.2
   # e Bedrock non giudicati. Nessuna correzione.
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   clutch:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     minFall: 4
     minPitch: 70
@@ -3733,11 +3738,11 @@ checks:
   # il pesce apposta.
   # mitigate: 0 = nessuna correzione (1 = uso degli oggetti e piazzamenti
   # annullati per un po' dopo un flag).
-  # alerts: 0 di fabbrica: i flag vanno solo nel registro dei flag.
+  # punishable: 0 di fabbrica: manda gli alert, decide uno dello staff.
   # -------------------------------------------------
   autofish:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     window: 16

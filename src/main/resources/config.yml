@@ -628,8 +628,12 @@ checks:
   # -------------------------------------------------
   # MODEL - model trained on your data
   #
-  # It stays off until you put model.yml in plugins/PrismaAC/.
-  # Generate it with: python3 tools/train_model.py plugins/PrismaAC/records
+  # The jar carries a starting model, trained on one honest player only: at
+  # startup it is copied to plugins/PrismaAC/model.yml when that file is
+  # missing, and a model.yml already there is never replaced. Better retrain
+  # it on your players: record with /prisma record, then
+  # python3 tools/train_model.py plugins/PrismaAC/records
+  # Without model.yml the check stays off.
   # It judges blocks of 40 rotations (2 seconds), only in combat: within
   # combatWindow ms of a hit. Each block adds its evidence to a sum that fades
   # with time: a human-like block takes some away, one odd block is not
@@ -640,10 +644,12 @@ checks:
   #   players who aim like the recordings the model was trained on.
   # halfLife: seconds for the sum to halve.
   # maxBlock: the most one block can add or take away.
+  # hitCancelMs: 0 by default: it only sends alerts, it cancels no hits and
+  # does not punish.
   # -------------------------------------------------
   model:
     enabled: true
-    hitCancelMs: 3000
+    hitCancelMs: 0
     falseFlagHours: 100.0
     halfLife: 30.0
     maxBlock: 3.0
@@ -728,10 +734,11 @@ checks:
   #              window is rescaled before it is given to the network. On its
   #              own the MX network mostly flags whoever turns fast (almost half
   #              of a fast human's windows go above the threshold); normalized,
-  #              only a few percent do. 0 = like MX, not recommended.
-  #   threshold  0 = the model's own (0.911)
+  #              only a few percent do. 0 = no rescaling, like MX.
+  #   threshold  above it a window is suspicious; 0 = the model's own (0.911)
   #   history / needed   flags with 'needed' windows above the threshold among
-  #              the last 'history' (3 out of 5 = about 40 s of combat)
+  #              the last 'history' (1 out of 1 = every window, like MX; 3 out
+  #              of 5 = about 40 s of combat)
   #   standalone 0 = second opinion: it flags only if another aim
   #              or aura check has flagged within the last corroborateMs.
   #              Against strafing players the network gives humans the same
@@ -744,11 +751,11 @@ checks:
   rnn:
     enabled: true
     window: 150
-    speedNorm: 1.5
-    threshold: 0.0
-    history: 5
-    needed: 3
-    standalone: 0
+    speedNorm: 0.0
+    threshold: 0.6
+    history: 1
+    needed: 1
+    standalone: 1
     corroborateMs: 60000
     combatWindow: 3000.0
     hitCancelMs: 0
@@ -1261,10 +1268,10 @@ checks:
   # Bedrock, clients that are not 1.21.11.
   # Not caught: a thrust raised only inside a current.
   # New, not yet checked on recordings of a real boat. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   boatphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1296,10 +1303,10 @@ checks:
   # Bedrock, clients that are not 1.21.11; skeleton and zombie horses,
   # camels and llamas.
   # New, not yet checked on recordings of a real horse. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   horsephysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1323,10 +1330,10 @@ checks:
   # Not judged: what horsephysics does not judge, a pig whose boost started
   # before the plugin was loaded (striders: striderphysics).
   # New, not yet checked on recordings of a real pig. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   pigphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1351,10 +1358,10 @@ checks:
   # strider whose boost started before the plugin was loaded, a strider
   # that rides another one.
   # New, not yet checked on recordings of a real strider. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   striderphysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.001
     maxAdvantage: 0.3
@@ -1604,10 +1611,10 @@ checks:
   # clients, elytra, passengers.
   # enabled: false = those ticks are skipped exactly as before.
   # New, not yet checked on recordings of a real launch. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   riptidephysics:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     tolerance: 0.003
     maxAdvantage: 0.3
@@ -1726,10 +1733,10 @@ checks:
   # need 1.21.2+ clients (the key packet). Bedrock, vehicles, gliding, riptide
   # and server-turned views are not judged.
   # mitigate: 0 = no correction (1 = hits cancelled for a while after a flag).
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   movefix:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     minGap: 2.0
@@ -1864,10 +1871,10 @@ checks:
   #   minBlocks  blocks of the fight before judging
   # Needs a target that changes direction (players strafing): a mob walking
   # straight gives nothing to measure. Light assists need long fights.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   assist:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.5
@@ -1890,13 +1897,13 @@ checks:
   #      the sensitivity is locked) as a share of the most possible: below
   #      maxEntropy, few different steps while turning fast. 0 = off (default):
   #      a gamepad stick turns at a fixed speed and looks the same.
-  # Off by default: on simulated players neither signal separated aimbots
-  # from hands (A flagged nothing, B flagged a gamepad stick). Kept to
-  # study real recordings with /prisma debug.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # On simulated players neither signal separated aimbots from hands (A
+  # flagged nothing, B flagged a gamepad stick): watch its flags on real
+  # players, also with /prisma debug.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   noise:
-    enabled: false
-    alerts: 0
+    enabled: true
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.5
@@ -1915,10 +1922,10 @@ checks:
   # In combat, with the sensitivity locked, every windowTicks ticks:
   # suspicious if there was no run of three identical steps (resting
   # included) and at least minNudges one-count steps.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   rest:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 1.0
     decay: 1.0
@@ -1943,18 +1950,16 @@ checks:
   #   by its median step), suspicious below this value; 0 = off (factory).
   #   A trained model with weights nobody knows keeps the same vertical step
   #   in the same situations. Tested value 0.40: on the real recordings the
-  #   retrained LiquidBounce AI goes down to 0.28 and the legit players stay
-  #   at 0.62 or more, but on the bench it flags simulated humans whose pitch
-  #   is very smooth. With it off the retrained AI aim is not caught.
+  #   legit players stay at 0.62 or more, but on the bench it flags simulated
+  #   humans whose pitch is very smooth.
   #   minPitchQuanta: the pitch is judged only if its median step is at least
   #   this many mouse steps; smaller steps are rounding.
   # No verdict without a locked mouse sensitivity (controllers, gamepad mods,
   # touch screens turn the view smoothly, with no rounding). Not Bedrock.
-  # alerts: 0 by default: the flags only go to the flag log, to choose the
-  # threshold on real players first.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   determinism:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.5
@@ -2220,10 +2225,10 @@ checks:
   # still target or at one running in a straight line. Bedrock excluded.
   # mitigate: 0 = no correction (1 = item use and placing cancelled for a while
   # after a flag).
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   projectileaim:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     minDistance: 15.0
@@ -2363,10 +2368,10 @@ checks:
   #   tickOrder  0 = off (ViaVersion on the proxy: the tick ends are fake)
   # Native 1.21.4-1.21.11 clients only; Bedrock excluded; crystal hits are
   # autocrystal's. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   autoweapon:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 1.0
     reward: 0.02
@@ -2574,10 +2579,10 @@ checks:
   #                  the case out
   #   settleMs       ms a case waits for the server's block trace
   #   slotTicks      client ticks ignored after a hotbar change
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   droppedattack:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     hitCancelMs: 0
     maxBuffer: 3.0
@@ -2940,12 +2945,12 @@ checks:
   # not surely one (1.9 - 1.21.1 clients: only the certain windows), Bedrock.
   # Separate from criticals: that one judges single hits and cancels them,
   # this one judges the timing over many attempts.
-  # alerts: 0, punishable: 0 and mitigate: 0 by default: the flags only go to
-  # the flag log.
+  # punishable: 0 and mitigate: 0 by default: it sends alerts, a staff member
+  # decides.
   # -------------------------------------------------
   smartcrit:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     window: 64
@@ -3039,10 +3044,10 @@ checks:
   # No verdict with a /tick rate other than 20, /tick freeze or step, right
   # after a teleport, on Bedrock and on older clients. No correction: a
   # slowed-down client gains no distance.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   timerdeficit:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxBuffer: 2.0
     decay: 0.25
@@ -3459,10 +3464,10 @@ checks:
   #   combatMs           in combat = a hit within this many ms
   # Holding shift for the whole bridge makes no cycle. Clients before 1.21.2
   # (no input packet) and Bedrock are not judged. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   edgetiming:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     maxK: 3
     maxRelease: 1
@@ -3495,10 +3500,10 @@ checks:
   # A fall braked before the floor (existing water, webs, ladders) and a click
   # out of reach are not judged. Clients before 1.21.2 and Bedrock are not
   # judged. No correction.
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   clutch:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     minFall: 4
     minPitch: 70
@@ -3771,11 +3776,11 @@ checks:
   # early or lets fish go on purpose now and then.
   # mitigate: 0 = no correction (1 = item use and placing cancelled for a while
   # after a flag).
-  # alerts: 0 by default: the flags only go to the flag log.
+  # punishable: 0 by default: it sends alerts, a staff member decides.
   # -------------------------------------------------
   autofish:
     enabled: true
-    alerts: 0
+    alerts: 1
     punishable: 0
     mitigate: 0
     window: 16

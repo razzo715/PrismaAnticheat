@@ -229,7 +229,7 @@ checks:
   model:
     what:
       - "Uses a model trained on your own recordings: in combat, every 40 rotations it extracts 10 features and asks the model how much they look like a cheat."
-      - "Each block adds its evidence to a sum that fades with time, a flag when the sum reaches the threshold set by falseFlagHours. Off until you put model.yml in plugins/PrismaAC (made by tools/train_model.py)."
+      - "Each block adds its evidence to a sum that fades with time, a flag when the sum reaches the threshold set by falseFlagHours. The jar carries a starting model trained on one honest player only, copied to plugins/PrismaAC/model.yml when the server has none: better retrain it on your players with /prisma record and tools/train_model.py. Without model.yml it is off. Sends alerts, does not punish by default."
     params:
       falseFlagHours:
         what: "Hours of fighting an honest player needs, on average, for one false flag: the threshold is ln(1800 x this)."
@@ -302,7 +302,7 @@ checks:
     what:
       - "Pre-trained recurrent neural network from MX Anticheat (weights inside the jar, works out of the box): rates windows of aim moves during fights as human or cheat."
       - "Each window is rescaled to a fixed average speed first; flags when enough recent windows are above the threshold."
-      - "By default only a second opinion: flags only if another aim or aura check flagged recently. Does not punish by default."
+      - "By default it flags on its own; with standalone 0 it is only a second opinion (flags only if another aim or aura check flagged recently). Does not punish by default."
     params:
       window:
         what: "Aim moves (rotations that actually move) collected per window during fights. Clamped to 40-600; the model was trained on 150."
@@ -386,7 +386,7 @@ checks:
     what:
       - "Catches the ballistic aimbot: bow, crossbow, trident, snowballs, eggs and ender pearls aimed at the exact point ahead of a moving target, shot after shot."
       - "At each shot the exact trajectory is solved again (speed, drag, gravity, the target as the client drew it). A: one solution chosen on a window of shots after the target changed its motion, judged on the next window. B: right after a change of direction the aim is already on the new lead."
-      - "Not caught by design: an aimbot that does not lead, shots at a still target or at one running in a straight line. Not Bedrock. Alerts are off by default: the flags only go to the flag log."
+      - "Not caught by design: an aimbot that does not lead, shots at a still target or at one running in a straight line. Not Bedrock. Sends alerts, does not punish by default."
     params:
       mitigate:
         what: "1 = after a flag, item use (bow, crossbow, trident, thrown items) and placing are cancelled for a while; 0 = no correction."
@@ -839,7 +839,7 @@ checks:
     what:
       - "Catches aim assist (LiquidBounce's Aimbot and the like): the hand moves the mouse and clicks, and every tick the view is also pulled toward the target."
       - "A hand cannot answer a change of the target in the same tick, not even a very fast one; a pull computed from the target's position of the tick does. The reaction check keeps a copy of its regression with a longer memory and hands over that same-tick response with its error."
-      - "Needs a target that changes direction (players strafing): a mob walking straight gives nothing to measure. Needs the reaction check enabled. Not Bedrock. Alerts are off by default: the flags only go to the flag log."
+      - "Needs a target that changes direction (players strafing): a mob walking straight gives nothing to measure. Needs the reaction check enabled. Not Bedrock. Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Suspicious windows: +1 each, flags when the count goes above this. 2 = third window in a row."
@@ -869,7 +869,7 @@ checks:
     what:
       - "A: the shape of the aim's noise. A hand changes its step mostly a little and now and then a lot (long tails); an aim that adds random noise to a computed step draws it from a generator with no tails. Kolmogorov-Smirnov distance to both shapes."
       - "B: how many different yaw steps there are while turning fast: a hand almost never repeats the exact same step, an aim with few speeds does (Shannon entropy)."
-      - "Ideas from MX, rewritten. Not Bedrock. Off by default: on simulated players neither signal separated aimbots from hands, and B (maxEntropy 0 = off) flags gamepad sticks, which turn at fixed speeds. Alerts are off too: the flags only go to the flag log."
+      - "Ideas from MX, rewritten. Not Bedrock. On simulated players neither signal separated aimbots from hands, and B (maxEntropy 0 = off) flags gamepad sticks, which turn at fixed speeds. Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Suspicious windows: +1 each, flags when the count goes above this."
@@ -911,7 +911,7 @@ checks:
     what:
       - "Catches silent aims that never let the view rest: a hand repeats itself (+1, +1, +1 counts on a slow pan, and a still mouse keeps the view still), these never send the same step three times in a row and nudge it one count back and forth."
       - "In combat, with the sensitivity locked, counts the runs of three identical steps and the one-count steps in each window."
-      - "Not Bedrock, not 1.9-1.21.1 clients, not without a locked sensitivity. Alerts are off by default: the flags only go to the flag log."
+      - "Not Bedrock, not 1.9-1.21.1 clients, not without a locked sensitivity. Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Suspicious windows: +1 each, flags when the count goes above this."
@@ -941,7 +941,7 @@ checks:
     what:
       - "Catches aim computed by a program, a formula or a trained model, even one never seen: it gives the same step in the same situation, a hand does not."
       - "Compares each step in combat with the most alike ticks, of any fight (error toward the target, previous step, distance, speed of both players) and measures how far it is from what they predict."
-      - "Needs a few hundred combat ticks. Not Bedrock, nor without a locked mouse sensitivity (controllers, gamepad mods). Alerts are off by default: the flags only go to the flag log."
+      - "Needs a few hundred combat ticks. Not Bedrock, nor without a locked mouse sensitivity (controllers, gamepad mods). Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Suspicious blocks: +1 each, flags when the count goes above this. 2 = third block."
@@ -956,7 +956,7 @@ checks:
         up: "Also noisier aims count as computed: catches more, more risk on steady hands."
         down: "Only very exact aims count: fewer false flags, aims with added noise slip through."
       maxPitchScore:
-        what: "The pitch judged on its own: suspicious when the median distance of the vertical steps from their prediction is below this share of the median vertical step (0.40 = 40%). 0 = off (factory). Catches a trained model whose weights nobody knows. Tested value 0.40: on the real recordings the retrained LiquidBounce AI goes down to 0.28 and the legit players stay at 0.62 or more, but on the bench it flags simulated humans whose pitch is very smooth."
+        what: "The pitch judged on its own: suspicious when the median distance of the vertical steps from their prediction is below this share of the median vertical step (0.40 = 40%). 0 = off (factory). Catches a trained model whose weights nobody knows. Tested value 0.40: on the real recordings the legit players stay at 0.62 or more, but on the bench it flags simulated humans whose pitch is very smooth."
         up: "Also noisier vertical aims count as computed: catches more, more risk."
         down: "Only a very exact pitch counts: fewer false flags, noisier models slip through."
       minPitchQuanta:
@@ -1063,7 +1063,7 @@ checks:
     what:
       - "Catches silent rotations from the movement: the client moves with a yaw other than the one it sends (silent aura, scaffold, autopot), or hides it by changing the keys like a movement correction."
       - "A: the exact engine reads the yaw that explains the keys' acceleration and compares it with the packet's. B: corrected keys change exactly in the tick in which the yaw crosses the edge of a key sector, one adjacent sector after another; a hand changes keys with its own timing."
-      - "A correction that moves with the sent yaw and the user's keys is vanilla physics and is not caught. Needs 1.21.2+ clients (the key packet); Bedrock, vehicles and gliding are not judged. Alerts are off by default: the flags only go to the flag log."
+      - "A correction that moves with the sent yaw and the user's keys is vanilla physics and is not caught. Needs 1.21.2+ clients (the key packet); Bedrock, vehicles and gliding are not judged. Sends alerts, does not punish by default."
     params:
       mitigate:
         what: "1 = after a flag, hits are cancelled for a while; 0 = no correction."
@@ -1823,7 +1823,7 @@ checks:
     what:
       - "Catches the smart criticals of a killaura: the hit held back until the first tick of the jump that counts as a critical, jump after jump."
       - "Index = tick of the hit minus the first valid tick of its jump: the first critical tick (from the server's fall) with the attack fully charged. Robotic = index 0 with the crosshair on the target before the hit. With the space bar held and a sword, index 0 is also the tick of the previous jump's hit repeated: a regular hand is there often, so the verdict counts how often over many attempts, with the threshold above the most the bench's human players reach and a margin."
-      - "Only vanilla jumps (no ceilings, cobwebs, water, ladders, levitation, slow falling, pushes) and certain ticks; Bedrock excluded. Alerts off by default: flags only go to the flag log."
+      - "Only vanilla jumps (no ceilings, cobwebs, water, ladders, levitation, slow falling, pushes) and certain ticks; Bedrock excluded. Sends alerts, does not punish by default."
     params:
       mitigate:
         what: "1 = after a flag the hits are cancelled for a while; 0 = no correction."
@@ -1919,7 +1919,7 @@ checks:
     what:
       - "Catches AutoWeapon and shield breaker modules: A, the switch to the axe 0-1 tick (or always the same ticks) after the client saw the opponent's shield, measured from a marked ping; B, the previous slot back always in the tick after the axe hit; C, the weapon only for the tick of the hit (silent swap)."
       - "In the vanilla tick the keys 1-9 come before the clicks and, since 1.21.4, the slot is sent before the attack: a slot change after the hit in the same tick does not exist."
-      - "Native 1.21.4-1.21.11 clients only; Bedrock excluded; hits on crystals belong to autocrystal. No correction. Alerts are off by default: the flags only go to the flag log."
+      - "Native 1.21.4-1.21.11 clients only; Bedrock excluded; hits on crystals belong to autocrystal. No correction. Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Cases (1 each) the score must go above before a flag. 1.0 = flag at the second case."
@@ -2411,7 +2411,7 @@ checks:
     what:
       - "Catches a boat that goes faster or moves otherwise than a boat can, on the ground, on ice, on still water and in the air. For every position the boat's driver sends, the server redoes the boat's tick with the blocks around it and every thrust the keys can give."
       - "The distance beyond the tolerance adds up in blocks; above maxAdvantage it is one buffer point. Not judged: currents, bubble columns, lava, slime, honey, soul sand, lily pads, blocks just changed, mobs or boats close by, a leash, server pushes and corrections, the first second after mounting, Bedrock and clients other than 1.21.11."
-      - "New and not yet checked on recordings of a real boat: alerts are off by default (the flags only go to the flag log) and there is no correction. A thrust raised only inside a current is not caught."
+      - "New and not yet checked on recordings of a real boat: it sends alerts, does not punish by default and there is no correction. A thrust raised only inside a current is not caught."
     params:
       tolerance:
         what: "Blocks between where the boat is and where its physics takes it that still count as a tick that fits."
@@ -2437,7 +2437,7 @@ checks:
     what:
       - "Catches a horse, a donkey or a mule that goes faster, jumps higher or longer, rises or hovers, or is not slowed by water or soul sand. For every position the rider sends, the server redoes the horse's tick with the blocks around it, the horse's own values, every key the rider can press and the jump the rider charged."
       - "The distance beyond the tolerance adds up in blocks; above maxAdvantage it is one buffer point. Not judged: currents, bubble columns, blocks out of model, blocks just changed, mobs, boats or minecarts close by, a leash, server pushes and corrections, the first second after mounting, Bedrock and clients other than 1.21.11; skeleton and zombie horses, camels and llamas."
-      - "New and not yet checked on recordings of a real horse: alerts are off by default (the flags only go to the flag log) and there is no correction."
+      - "New and not yet checked on recordings of a real horse: it sends alerts, does not punish by default and there is no correction."
     params:
       tolerance:
         what: "Blocks between where the horse is and where its physics takes it that still count as a tick that fits."
@@ -2463,7 +2463,7 @@ checks:
     what:
       - "Catches a pig steered with a carrot on a stick that goes faster than its boost, rises or hovers, or is not slowed by water, soul sand or cobwebs. For every position the rider sends, the server redoes the pig's tick with the blocks around it and the pig's own values: straight ahead along the rider's view, at the speed of the boost the server counts, or of a boost only the client holds."
       - "The distance beyond the tolerance adds up in blocks; above maxAdvantage it is one buffer point. Not judged: what horsephysics does not judge, a pig whose boost started before the plugin was loaded (striders: striderphysics)."
-      - "New and not yet checked on recordings of a real pig: alerts are off by default (the flags only go to the flag log) and there is no correction."
+      - "New and not yet checked on recordings of a real pig: it sends alerts, does not punish by default and there is no correction."
     params:
       tolerance:
         what: "Blocks between where the pig is and where its physics takes it that still count as a tick that fits."
@@ -2489,7 +2489,7 @@ checks:
     what:
       - "Catches a strider steered with a warped fungus on a stick that goes faster than its warmth and its boost, rises out of the lava or hovers, or keeps a warm strider's speed away from the lava. For every position the rider sends, the server redoes the strider's tick with the blocks around it and the strider's own values: straight ahead along the rider's view, standing on lava sources with no lava above, floating up through deeper lava, at the speed of its warmth and of the boost the server counts, or of a boost only the client holds."
       - "The distance beyond the tolerance adds up in blocks; above maxAdvantage it is one buffer point. Not judged: what horsephysics does not judge, lava that flows, a strider whose boost started before the plugin was loaded, a strider that rides another one."
-      - "New and not yet checked on recordings of a real strider: alerts are off by default (the flags only go to the flag log) and there is no correction."
+      - "New and not yet checked on recordings of a real strider: it sends alerts, does not punish by default and there is no correction."
     params:
       tolerance:
         what: "Blocks between where the strider is and where its physics takes it that still count as a tick that fits."
@@ -2599,7 +2599,7 @@ checks:
     what:
       - "Catches Timer under 1.0 (game slowed down): the client runs fewer ticks than the time that passes, gets more time to aim and react and only looks like lag."
       - "1.21.2+ clients only (tick end): counts the tick ends between two answers to the pings against the time that surely passed between those answers. The ticks a frozen client drops beyond timer.maxCatchUpTicks count as done."
-      - "No verdict with a /tick rate other than 20, after a teleport, on Bedrock and older clients, or with pauses beyond maxGapMs. No correction. Alerts are off by default: the flags only go to the flag log."
+      - "No verdict with a /tick rate other than 20, after a teleport, on Bedrock and older clients, or with pauses beyond maxGapMs. No correction. Sends alerts, does not punish by default."
     params:
       maxBuffer:
         what: "Suspicious windows: +1 each, flags when the count goes above this. 2 = third window in a row. Scaled by sensitivity."
@@ -3060,7 +3060,7 @@ checks:
     what:
       - "Catches Eagle (shift only in the last tick before the edge, released as soon as the block is placed) and automatic parkour (the jump always in the last tick before leaving the block)."
       - "When shift is pressed or the player jumps, the exact engine redoes the next ticks without it, in the world as the client sees it: k = ticks before the player would leave the block. The modules always act at k = 0; a hand on a rhythm falls on k 0-3, with a release delay of its own."
-      - "Clients before 1.21.2 and Bedrock are not judged; parkour only in combat by default. No correction. Alerts are off by default: the flags only go to the flag log."
+      - "Clients before 1.21.2 and Bedrock are not judged; parkour only in combat by default. No correction. Sends alerts, does not punish by default."
     params:
       maxK:
         what: "Only shift presses and jumps with k up to this count are judged (close to the edge)."
@@ -3094,7 +3094,7 @@ checks:
     what:
       - "Catches AutoMLG: while falling, the view snapped onto the floor in one tick, a single click with the water bucket (or another clutch item) in the first tick with the floor in reach, and the view back right after."
       - "A save is the last click of a fall while descending, at most 6 ticks before the landing, with a clutch item in the main hand; it is judged 2 ticks after the landing. A hand lowers the view over several ticks and keeps it on the floor until the pickup."
-      - "A fall braked before the floor and a click out of reach are not judged. Clients before 1.21.2 and Bedrock are not judged. No correction. Alerts are off by default: the flags only go to the flag log."
+      - "A fall braked before the floor and a click out of reach are not judged. Clients before 1.21.2 and Bedrock are not judged. No correction. Sends alerts, does not punish by default."
     params:
       minFall:
         what: "Only falls of at least this many blocks are judged."
@@ -3677,7 +3677,7 @@ checks:
     what:
       - "Catches AutoFish: the rod pulled in by a module as soon as a fish bites. When the server decides the bite it sends a PING before the splash and the sinking bobber; the pull is counted in client ticks after the client's answer, so network and server lag stay out."
       - "A hand that reacts needs at least 150 ms; a hand that times the fish coming can pull within 0-1 ticks, but never lands on the same tick count again and again. A module always pulls on the same count and never early. Over the last window bites, all pulls: sameNeed on the same count (or fastNeed within fastTicks ticks) is suspicious."
-      - "Clients before 1.21.2 are judged in server time (legacyFastMs) by fastNeed only, so they are hardly ever flagged; Bedrock is not judged. A random delay is not caught. Alerts are off by default: the flags only go to the flag log."
+      - "Clients before 1.21.2 are judged in server time (legacyFastMs) by fastNeed only, so they are hardly ever flagged; Bedrock is not judged. A random delay is not caught. Sends alerts, does not punish by default."
     params:
       mitigate:
         what: "1 = after a flag, item use (the rod) and placing are cancelled for a while; 0 = no correction."
@@ -3925,7 +3925,7 @@ checks:
     what:
       - "Catches a Riptide trident launch that does not move as the trident pushes: a push larger than the trident's Riptide level gives or turned from the view, a fly, a speed or a glide during the spin. A launch out of water and rain or after a use shorter than 10 ticks is judged as no launch, so physics catches it. Not caught yet: a launch with no Riptide, a second push in the middle of the spin with no new release. The exact engine redoes the launch: the push along the view (1.5 blocks per tick at level I, 0.75 more per level), the 1.2 step on the ground, the spin pose and the bounce off a living entity."
       - "The ticks of a launch are judged here, not by physics (physics stays as it was); with the check off the engine skips them as before. The offset beyond the tolerance adds up in blocks, as in physics. Out of the model, never a flag: rain on an uncertain column, a Riptide level the server has not yet seen give the vanilla push (a datapack), a trident about to break, a hand changed during the use, 1.21.2-1.21.10 clients, elytra, passengers."
-      - "New and not yet checked on recordings of a real launch: alerts are off by default (the flags only go to the flag log) and there is no correction."
+      - "New and not yet checked on recordings of a real launch: it sends alerts, does not punish by default and there is no correction."
     params:
       tolerance:
         what: "Offset per tick (blocks) ignored during a launch: rounding and small model differences. Above it, only the excess adds up."

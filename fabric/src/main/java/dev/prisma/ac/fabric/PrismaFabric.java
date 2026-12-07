@@ -96,6 +96,8 @@ public final class PrismaFabric implements DedicatedServerModInitializer {
         Platform.set(platform);
         reload();
         recorder = new dev.prisma.ac.record.RecorderService(dataFolder);
+        // the starting model in the jar, only when the server has no model.yml: a retrained one is never replaced
+        dev.prisma.ac.ml.AimModel.installDefault(dataFolder, logger);
         aimModel.load(new File(dataFolder, "model.yml"), logger);
         dev.prisma.ac.ml.rnn.RnnService.start(logger);
         flagLog = new dev.prisma.ac.log.FlagLog(dataFolder, logger);

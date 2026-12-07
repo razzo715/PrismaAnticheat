@@ -79,9 +79,9 @@ import java.util.function.IntFunction;
  * only rank the checks.
  *
  * <p>The checks' values come from {@code src/main/resources/config.yml} ("factory"), or the same file with every
- * check enabled and {@code alerts: 1} ("all on"), in memory only. The factory file turns off one check only
- * ({@code noise}), and the {@code model} check computes only with a model.yml (none in the repository), so "all on"
- * also gives {@code model} a fake model. Alerts go to a counting sink: the cost of making the flag is inside the
+ * check enabled and {@code alerts: 1} ("all on"), in memory only. The {@code model} check computes only with a
+ * loaded model.yml, and the bench loads none (not even the starting model of the jar), so "all on" also gives
+ * {@code model} a fake model. Alerts go to a counting sink: the cost of making the flag is inside the
  * measure. The fake model is written to a temporary folder outside the repository and deleted at the end; rnn runs
  * on the bundled weights.
  *

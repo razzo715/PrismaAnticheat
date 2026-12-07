@@ -229,7 +229,7 @@ checks:
   model:
     what:
       - "Usa un modello addestrato sulle tue registrazioni: in combattimento, ogni 40 rotazioni estrae 10 caratteristiche e chiede al modello quanto somigliano a un cheat."
-      - "Ogni blocco aggiunge i suoi indizi a una somma che si spegne col tempo, flag quando la somma arriva alla soglia data da falseFlagHours. Spento finche' non metti model.yml in plugins/PrismaAC (lo crea tools/train_model.py)."
+      - "Ogni blocco aggiunge i suoi indizi a una somma che si spegne col tempo, flag quando la somma arriva alla soglia data da falseFlagHours. Nel jar c'e' un modello di partenza addestrato su un solo giocatore onesto, copiato in plugins/PrismaAC/model.yml se il server non ne ha uno: meglio riaddestrarlo sui tuoi giocatori con /prisma record e tools/train_model.py. Senza model.yml e' spento. Manda gli alert, di fabbrica non punisce."
     params:
       falseFlagHours:
         what: "Ore di combattimento che servono in media a un onesto per un falso flag: la soglia e' ln(1800 x questo valore)."
@@ -302,7 +302,7 @@ checks:
     what:
       - "Rete neurale ricorrente gia' addestrata di MX Anticheat (pesi nel jar, funziona subito): giudica finestre di movimenti di mira in combattimento come umane o da cheat."
       - "Ogni finestra si riporta prima a una velocita' media fissa; segnala quando abbastanza finestre recenti superano la soglia."
-      - "Di fabbrica e' solo un secondo parere: segnala solo se un altro check di mira o d'aura ha segnalato da poco. Non punisce di fabbrica."
+      - "Di fabbrica segnala da sola; con standalone 0 e' solo un secondo parere (segnala solo se un altro check di mira o d'aura ha segnalato da poco). Non punisce di fabbrica."
     params:
       window:
         what: "Movimenti di mira (rotazioni che si muovono) raccolti per finestra in combattimento. Limitato fra 40 e 600; il modello e' addestrato su 150."
@@ -386,7 +386,7 @@ checks:
     what:
       - "Prende l'aimbot balistico: arco, balestra, tridente, palle di neve, uova e perle di ender puntati sul punto esatto davanti a un bersaglio in movimento, tiro dopo tiro."
       - "A ogni tiro si risolve di nuovo la traiettoria esatta (velocita', attrito, gravita', il bersaglio come lo ha disegnato il client). A: una soluzione scelta su una finestra di tiri dopo un cambio di moto del bersaglio, giudicata sulla finestra dopo. B: subito dopo un cambio di direzione la mira e' gia' sull'anticipo nuovo."
-      - "Non preso di proposito: un aimbot che non anticipa, i tiri a un bersaglio fermo o a uno che corre in linea dritta. Non Bedrock. Avvisi spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Non preso di proposito: un aimbot che non anticipa, i tiri a un bersaglio fermo o a uno che corre in linea dritta. Non Bedrock. Manda gli alert, di fabbrica non punisce."
     params:
       mitigate:
         what: "1 = dopo un flag l'uso degli oggetti (arco, balestra, tridente, oggetti da lancio) e i piazzamenti sono annullati per un po'; 0 = nessuna correzione."
@@ -839,7 +839,7 @@ checks:
     what:
       - "Prende l'aim assist (l'Aimbot di LiquidBounce e simili): la mano muove il mouse e clicca, e in piu' a ogni tick la visuale viene tirata verso il bersaglio."
       - "Una mano non risponde a un cambio del bersaglio nello stesso tick, neanche una molto veloce; una spinta calcolata dalla posizione del bersaglio di quel tick si'. Il check reaction tiene una copia della sua regressione con una memoria piu' lunga e passa quella risposta nello stesso tick con il suo errore."
-      - "Serve un bersaglio che cambia direzione (giocatori che fanno strafe): un mob che cammina dritto non da' niente da misurare. Serve il check reaction acceso. Non Bedrock. Alert spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Serve un bersaglio che cambia direzione (giocatori che fanno strafe): un mob che cammina dritto non da' niente da misurare. Serve il check reaction acceso. Non Bedrock. Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Finestre sospette: +1 l'una, flag quando il conto supera questo valore. 2 = alla terza di fila."
@@ -869,7 +869,7 @@ checks:
     what:
       - "A: la forma del rumore della mira. Una mano cambia il passo quasi sempre di poco e ogni tanto di tanto (code lunghe); una mira che aggiunge rumore casuale a un passo calcolato lo pesca da un generatore senza code. Distanza di Kolmogorov-Smirnov dalle due forme."
       - "B: quanti passi di yaw diversi ci sono girando veloce: una mano non ripete quasi mai lo stesso identico passo, una mira con poche velocita' si' (entropia di Shannon)."
-      - "Idee prese da MX, riscritte. Non Bedrock. Spento di fabbrica: sui giocatori simulati nessuno dei due segnali separava gli aimbot dalle mani, e B (maxEntropy 0 = spento) segnala gli stick dei controller, che girano a velocita' fisse. Anche gli alert sono spenti: i flag vanno solo nel registro dei flag."
+      - "Idee prese da MX, riscritte. Non Bedrock. Sui giocatori simulati nessuno dei due segnali separava gli aimbot dalle mani, e B (maxEntropy 0 = spento) segnala gli stick dei controller, che girano a velocita' fisse. Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Finestre sospette: +1 l'una, flag quando il conto supera questo valore."
@@ -911,7 +911,7 @@ checks:
     what:
       - "Prende le mire silent che non lasciano mai riposare la vista: una mano si ripete (+1, +1, +1 conteggi su una panoramica lenta, e con il mouse fermo la vista resta ferma), queste non mandano mai lo stesso passo tre volte di fila e lo spostano di un conteggio avanti e indietro."
       - "In combattimento, con la sensibilita' bloccata, conta in ogni finestra le serie di tre passi uguali e i passi da un conteggio."
-      - "Non Bedrock, non i client 1.9-1.21.1, non senza sensibilita' bloccata. Alert spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Non Bedrock, non i client 1.9-1.21.1, non senza sensibilita' bloccata. Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Finestre sospette: +1 l'una, flag quando il conto supera questo valore."
@@ -941,7 +941,7 @@ checks:
     what:
       - "Prende la mira calcolata da un programma, una formula o un modello addestrato, anche mai visto: nella stessa situazione da' lo stesso passo, una mano no."
       - "Confronta ogni passo in combattimento con i tick piu' simili, anche di altri scontri (errore verso il bersaglio, passo precedente, distanza, velocita' dei due giocatori) e misura quanto si scosta da quello che prevedono."
-      - "Servono qualche centinaio di tick di combattimento. Non Bedrock, ne' senza la sensibilita' del mouse bloccata (controller, mod per gamepad). Alert spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Servono qualche centinaio di tick di combattimento. Non Bedrock, ne' senza la sensibilita' del mouse bloccata (controller, mod per gamepad). Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Blocchi sospetti: +1 l'uno, flag quando il conto supera questo valore. 2 = al terzo."
@@ -956,7 +956,7 @@ checks:
         up: "Contano come calcolate anche mire piu' rumorose: prende di piu', piu' rischio su mani ferme."
         down: "Contano solo le mire molto esatte: meno falsi positivi, sfuggono le mire con rumore aggiunto."
       maxPitchScore:
-        what: "Il pitch giudicato da solo: sospetto quando lo scarto mediano del passo verticale dalla previsione e' sotto questa quota del passo verticale mediano (0.40 = 40%). 0 = spenta (di fabbrica). Prende un modello addestrato con pesi che nessuno conosce. Valore provato 0.40: sulle registrazioni vere l'AI di LiquidBounce riaddestrata scende a 0.28 e i giocatori legit restano da 0.62 in su, ma al banco flagga umani simulati con un pitch molto liscio."
+        what: "Il pitch giudicato da solo: sospetto quando lo scarto mediano del passo verticale dalla previsione e' sotto questa quota del passo verticale mediano (0.40 = 40%). 0 = spenta (di fabbrica). Prende un modello addestrato con pesi che nessuno conosce. Valore provato 0.40: sulle registrazioni vere i giocatori legit restano da 0.62 in su, ma al banco flagga umani simulati con un pitch molto liscio."
         up: "Contano come calcolate anche mire verticali piu' rumorose: prende di piu', piu' rischio."
         down: "Conta solo un pitch molto esatto: meno falsi positivi, sfuggono i modelli con piu' rumore."
       minPitchQuanta:
@@ -1063,7 +1063,7 @@ checks:
     what:
       - "Prende le rotazioni silenziose dal movimento: il client si muove con uno yaw diverso da quello che manda (aura silenziosa, scaffold, autopot), o lo nasconde cambiando i tasti come una correzione del movimento."
       - "A: il motore esatto legge lo yaw che spiega l'accelerazione dei tasti e lo confronta con quello del pacchetto. B: i tasti corretti cambiano proprio nel tick in cui lo yaw passa il confine di un settore dei tasti, un settore vicino dopo l'altro; una mano cambia i tasti con i suoi tempi."
-      - "Una correzione che si muove con lo yaw mandato e i tasti dell'utente e' fisica vanilla e non viene presa. Richiede client 1.21.2+ (il pacchetto dei tasti); Bedrock, veicoli e planata non giudicati. Alert spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Una correzione che si muove con lo yaw mandato e i tasti dell'utente e' fisica vanilla e non viene presa. Richiede client 1.21.2+ (il pacchetto dei tasti); Bedrock, veicoli e planata non giudicati. Manda gli alert, di fabbrica non punisce."
     params:
       mitigate:
         what: "1 = dopo un flag i colpi vengono annullati per un po'; 0 = nessuna correzione."
@@ -1823,7 +1823,7 @@ checks:
     what:
       - "Prende i critici intelligenti di una killaura: il colpo trattenuto fino al primo tick del salto che conta come critico, salto dopo salto."
       - "Indice = tick del colpo meno il primo tick valido del suo salto: il primo tick critico (dalla caduta del server) con la carica dell'attacco piena. Robotico = indice 0 col mirino sul bersaglio prima del colpo. Con la barra spaziatrice tenuta e una spada l'indice 0 e' anche il tick del colpo del salto prima, ripetuto: una mano regolare ci arriva spesso, quindi il verdetto conta quanto spesso su molti tentativi, con la soglia sopra il massimo dei giocatori umani del banco e un margine."
-      - "Solo salti vanilla (niente soffitti, ragnatele, acqua, scale, levitazione, caduta lenta, spinte) e tick certi; Bedrock escluso. Di fabbrica niente alert: i flag vanno solo nel log dei flag."
+      - "Solo salti vanilla (niente soffitti, ragnatele, acqua, scale, levitazione, caduta lenta, spinte) e tick certi; Bedrock escluso. Manda gli alert, di fabbrica non punisce."
     params:
       mitigate:
         what: "1 = dopo un flag i colpi vengono annullati per un po'; 0 = nessuna correzione."
@@ -1919,7 +1919,7 @@ checks:
     what:
       - "Prende i moduli AutoWeapon e shield breaker: A, il cambio all'ascia 0-1 tick (o sempre gli stessi tick) dopo che il client ha visto lo scudo dell'avversario, misurato con un ping marcato; B, lo slot di prima rimesso sempre al tick dopo il colpo con l'ascia; C, l'arma solo per il tick del colpo (scambio silenzioso)."
       - "Nel tick vanilla i tasti 1-9 vengono prima dei click e, dalla 1.21.4, lo slot parte prima dell'attacco: un cambio slot dopo il colpo nello stesso tick non esiste."
-      - "Solo client nativi 1.21.4-1.21.11; Bedrock escluso; i colpi ai cristalli sono di autocrystal. Nessuna correzione. Avvisi spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Solo client nativi 1.21.4-1.21.11; Bedrock escluso; i colpi ai cristalli sono di autocrystal. Nessuna correzione. Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Casi (1 l'uno) che il punteggio deve superare prima di un flag. 1.0 = flag al secondo caso."
@@ -2411,7 +2411,7 @@ checks:
     what:
       - "Prende la barca che va piu' veloce o si muove in un modo che una barca non puo', a terra, sul ghiaccio, sull'acqua ferma e in aria. Per ogni posizione che manda chi guida, il server rifa' il tick della barca coi blocchi intorno e con ogni spinta che i tasti possono dare."
       - "La distanza oltre la tolleranza si somma in blocchi; sopra maxAdvantage vale un punto di buffer. Non giudicati: correnti, colonne di bolle, lava, slime, miele, sabbia delle anime, ninfee, blocchi appena cambiati, mob o barche vicine, il guinzaglio, spinte e correzioni del server, il primo secondo dopo la salita, Bedrock e i client che non sono 1.21.11."
-      - "Nuovo e non ancora provato su registrazioni di una barca vera: di fabbrica niente alert (i flag vanno solo nel registro dei flag) e nessuna correzione. Una spinta alzata solo dentro una corrente non e' presa."
+      - "Nuovo e non ancora provato su registrazioni di una barca vera: manda gli alert, di fabbrica non punisce e non fa nessuna correzione. Una spinta alzata solo dentro una corrente non e' presa."
     params:
       tolerance:
         what: "Blocchi tra dove la barca e' e dove la porta la sua fisica che contano ancora come un tick che torna."
@@ -2437,7 +2437,7 @@ checks:
     what:
       - "Prende il cavallo, l'asino o il mulo che va piu' veloce, salta piu' in alto o piu' lontano, sale o resta sospeso, o che l'acqua e la sabbia delle anime non rallentano. Per ogni posizione che manda chi lo guida, il server rifa' il tick del cavallo coi blocchi intorno, i valori del cavallo, ogni tasto che chi guida puo' premere e il salto che ha caricato."
       - "La distanza oltre la tolleranza si somma in blocchi; sopra maxAdvantage vale un punto di buffer. Non giudicati: correnti, colonne di bolle, blocchi fuori modello, blocchi appena cambiati, mob, barche o carrelli vicini, il guinzaglio, spinte e correzioni del server, il primo secondo dopo la salita, Bedrock e i client che non sono 1.21.11; cavalli scheletro e zombie, cammelli e lama."
-      - "Nuovo e non ancora provato su registrazioni di un cavallo vero: di fabbrica niente alert (i flag vanno solo nel registro dei flag) e nessuna correzione."
+      - "Nuovo e non ancora provato su registrazioni di un cavallo vero: manda gli alert, di fabbrica non punisce e non fa nessuna correzione."
     params:
       tolerance:
         what: "Blocchi tra dove il cavallo e' e dove lo porta la sua fisica che contano ancora come un tick che torna."
@@ -2463,7 +2463,7 @@ checks:
     what:
       - "Prende il maiale guidato con la carota su un bastone che va piu' veloce della sua spinta, sale o resta sospeso, o che l'acqua, la sabbia delle anime o le ragnatele non rallentano. Per ogni posizione che manda chi lo guida, il server rifa' il tick del maiale coi blocchi intorno e i valori del maiale: dritto dove guarda chi lo guida, alla velocita' della spinta che il server conta, o di una spinta che ha solo il client."
       - "La distanza oltre la tolleranza si somma in blocchi; sopra maxAdvantage vale un punto di buffer. Non giudicati: quello che horsephysics non giudica, un maiale la cui spinta e' partita prima che il plugin fosse caricato (gli strider: striderphysics)."
-      - "Nuovo e non ancora provato su registrazioni di un maiale vero: di fabbrica niente alert (i flag vanno solo nel registro dei flag) e nessuna correzione."
+      - "Nuovo e non ancora provato su registrazioni di un maiale vero: manda gli alert, di fabbrica non punisce e non fa nessuna correzione."
     params:
       tolerance:
         what: "Blocchi tra dove il maiale e' e dove lo porta la sua fisica che contano ancora come un tick che torna."
@@ -2489,7 +2489,7 @@ checks:
     what:
       - "Prende lo strider guidato con il fungo distorto su un bastone che va piu' veloce del suo caldo e della sua spinta, esce dalla lava salendo o resta sospeso, o tiene la velocita' di uno strider al caldo lontano dalla lava. Per ogni posizione che manda chi lo guida, il server rifa' il tick dello strider coi blocchi intorno e i valori dello strider: dritto dove guarda chi lo guida, in piedi sulle sorgenti di lava senza lava sopra, a galla nella lava piu' profonda, alla velocita' del suo caldo e della spinta che il server conta, o di una spinta che ha solo il client."
       - "La distanza oltre la tolleranza si somma in blocchi; sopra maxAdvantage vale un punto di buffer. Non giudicati: quello che horsephysics non giudica, la lava che scorre, uno strider la cui spinta e' partita prima che il plugin fosse caricato, uno strider che cavalca un altro strider."
-      - "Nuovo e non ancora provato su registrazioni di uno strider vero: di fabbrica niente alert (i flag vanno solo nel registro dei flag) e nessuna correzione."
+      - "Nuovo e non ancora provato su registrazioni di uno strider vero: manda gli alert, di fabbrica non punisce e non fa nessuna correzione."
     params:
       tolerance:
         what: "Blocchi tra dove lo strider e' e dove lo porta la sua fisica che contano ancora come un tick che torna."
@@ -2599,7 +2599,7 @@ checks:
     what:
       - "Prende il Timer sotto 1.0 (gioco rallentato): il client fa meno tick del tempo che passa, si prende piu' tempo per mirare e reagire e sembra solo lag."
       - "Solo client 1.21.2+ (fine tick): conta le fini tick tra due risposte ai ping contro il tempo di sicuro passato tra quelle risposte. I tick che un client bloccato perde oltre timer.maxCatchUpTicks si contano come fatti."
-      - "Nessun verdetto con /tick diverso da 20, dopo un teletrasporto, su Bedrock e client vecchi, o con pause oltre maxGapMs. Nessuna correzione. Alert spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Nessun verdetto con /tick diverso da 20, dopo un teletrasporto, su Bedrock e client vecchi, o con pause oltre maxGapMs. Nessuna correzione. Manda gli alert, di fabbrica non punisce."
     params:
       maxBuffer:
         what: "Finestre sospette: +1 ciascuna, segnala quando il conto supera questo. 2 = terza finestra di fila. Scalato dalla sensibilita'."
@@ -3060,7 +3060,7 @@ checks:
     what:
       - "Prende Eagle (shift solo nell'ultimo tick prima del bordo, rilasciato appena il blocco e' piazzato) e il parkour automatico (il salto sempre nell'ultimo tick prima di lasciare il blocco)."
       - "Quando preme shift o salta, il motore esatto rifa' i tick seguenti senza, nel mondo come lo vede il client: k = tick prima che il giocatore lasci il blocco. I moduli agiscono sempre a k = 0; una mano a ritmo cade su k 0-3, con un ritardo di rilascio suo."
-      - "Client prima della 1.21.2 e Bedrock non giudicati; il parkour di fabbrica solo in combattimento. Nessuna correzione. Avvisi spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Client prima della 1.21.2 e Bedrock non giudicati; il parkour di fabbrica solo in combattimento. Nessuna correzione. Manda gli alert, di fabbrica non punisce."
     params:
       maxK:
         what: "Si giudicano solo le pressioni di shift e i salti con k fino a questo (vicino al bordo)."
@@ -3094,7 +3094,7 @@ checks:
     what:
       - "Prende AutoMLG: mentre cade, la vista a scatto sul pavimento in un tick, un clic solo col secchio d'acqua (o un altro oggetto da salvataggio) nel primo tick col pavimento a portata, e la vista indietro subito dopo."
       - "Un salvataggio e' l'ultimo clic di una caduta mentre scende, al massimo 6 tick prima dell'atterraggio, con un oggetto da salvataggio in mano; si giudica 2 tick dopo l'atterraggio. Una mano abbassa la vista in piu' tick e la tiene sul pavimento fino a riprendere l'acqua."
-      - "Una caduta frenata prima del pavimento e un clic fuori portata non si giudicano. Client prima della 1.21.2 e Bedrock non giudicati. Nessuna correzione. Avvisi spenti di fabbrica: i flag vanno solo nel registro dei flag."
+      - "Una caduta frenata prima del pavimento e un clic fuori portata non si giudicano. Client prima della 1.21.2 e Bedrock non giudicati. Nessuna correzione. Manda gli alert, di fabbrica non punisce."
     params:
       minFall:
         what: "Si giudicano solo cadute di almeno questi blocchi."
@@ -3677,7 +3677,7 @@ checks:
     what:
       - "Prende AutoFish: la canna tirata su da un modulo appena il pesce abbocca. Quando il server decide l'abboccata manda un PING prima dello schizzo e del galleggiante che affonda; il tiro si conta in tick del client dopo la risposta del client, quindi la rete e il lag del server restano fuori."
       - "A una mano che reagisce servono almeno 150 ms; una mano che anticipa il pesce puo' tirare entro 0-1 tick, ma non cade mai sullo stesso numero di tick di continuo. Un modulo tira sempre allo stesso numero e mai prima. Sulle ultime window abboccate, tutte tiri: sameNeed sullo stesso numero (o fastNeed entro fastTicks tick) e' sospetto."
-      - "I client prima della 1.21.2 si giudicano in tempo del server (legacyFastMs) solo con fastNeed, quindi non vengono quasi mai segnalati; Bedrock non si giudica. Un ritardo casuale non e' preso. Di fabbrica niente alert: i flag vanno solo nel registro dei flag."
+      - "I client prima della 1.21.2 si giudicano in tempo del server (legacyFastMs) solo con fastNeed, quindi non vengono quasi mai segnalati; Bedrock non si giudica. Un ritardo casuale non e' preso. Manda gli alert, di fabbrica non punisce."
     params:
       mitigate:
         what: "1 = dopo un flag l'uso degli oggetti (la canna) e i piazzamenti sono annullati per un po'; 0 = nessuna correzione."
@@ -3925,7 +3925,7 @@ checks:
     what:
       - "Prende un lancio col tridente Riptide che non si muove come spinge il tridente: una spinta piu' grande di quella del suo livello di Riptide o girata dalla visuale, un fly, uno speed o una caduta frenata durante la rotazione. Un lancio fuori dall'acqua e dalla pioggia o dopo un uso piu' corto di 10 tick e' giudicato come nessun lancio, quindi lo prende physics. Non ancora presi: un lancio senza Riptide, una seconda spinta a meta' rotazione senza un nuovo rilascio. Il motore esatto rifa' il lancio: la spinta lungo la visuale (1.5 blocchi a tick al livello I, 0.75 in piu' per livello), il passo di 1.2 a terra, la posa della rotazione e il rimbalzo su un'entita' viva."
       - "I tick di un lancio li giudica questo check, non physics (physics resta com'era); col check spento il motore li salta come prima. Lo scarto oltre la tolleranza si somma in blocchi, come in physics. Fuori modello, mai un flag: pioggia su una colonna incerta, un livello di Riptide che il server non ha ancora visto dare la spinta vanilla (un datapack), un tridente che sta per rompersi, una mano cambiata durante l'uso, i client dalla 1.21.2 alla 1.21.10, elytra, passeggeri."
-      - "Nuovo, non ancora provato su registrazioni di un lancio vero: gli alert sono spenti di fabbrica (i flag vanno solo nel registro dei flag) e non c'e' nessuna correzione."
+      - "Nuovo, non ancora provato su registrazioni di un lancio vero: manda gli alert, di fabbrica non punisce e non c'e' nessuna correzione."
     params:
       tolerance:
         what: "Scarto per tick (blocchi) ignorato durante un lancio: arrotondamenti e piccole differenze del modello. Sopra, si somma solo la parte che eccede."

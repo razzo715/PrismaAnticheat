@@ -14,20 +14,22 @@ import dev.prisma.ac.ml.rnn.RnnService;
  * {@link RnnModel}): unlike the "model" check, which starts disabled until
  * you train a model on your own players, this one works right away.
  *
- * <h3>How MX uses it and why it is different here</h3>
+ * <h3>How MX uses it, and the stricter settings</h3>
  * MX collects 150 rotations in the 3 seconds after a hit, passes the window
- * to the network and flags from 0.6 up. Tested on simulated rotations, used
- * this way the network mostly flags whoever turns FAST: a human aiming 2-3
- * times faster exceeds the threshold in 44-49% of the windows, more than many
- * aimbots. Three changes:
+ * to the network and flags from 0.6 up. The defaults here do the same
+ * (speedNorm 0, threshold 0.6, history 1, needed 1, standalone 1). Tested on
+ * simulated rotations, used this way the network mostly flags whoever turns
+ * FAST: a human aiming 2-3 times faster exceeds the threshold in 44-49% of the
+ * windows, more than many aimbots. Three settings make it stricter:
  * <ol>
  *   <li><b>speed normalization</b> ({@code speedNorm}): before passing the
  *       window to the network it is brought back to a fixed mean speed.
  *       The shape of the movements stays identical, the scale disappears.
  *       Human: from 9-49% of the windows to 1-4%, at any speed;</li>
  *   <li><b>model threshold</b> (0.911, the one chosen by MX's training)
- *       instead of 0.6;</li>
- *   <li><b>3 suspicious windows out of the last 5</b>, not one: one unlucky
+ *       with {@code threshold} 0, instead of 0.6;</li>
+ *   <li><b>3 suspicious windows out of the last 5</b> ({@code history} 5,
+ *       {@code needed} 3), not one: one unlucky
  *       window is not enough. On 300 simulated humans (20 windows each,
  *       12 hours of combat) no flags; aimbots caught between 17% and 97%
  *       depending on the type.</li>
@@ -84,7 +86,7 @@ public final class AimRnnCheck extends Check {
         size = 0;
         double[] y = yaw.clone();
         double[] p = pitch.clone();
-        if (!RnnModel.normalize(y, p, setting("speedNorm", 1.5))) {
+        if (!RnnModel.normalize(y, p, setting("speedNorm", 0.0))) {
             return;
         }
         RnnService.submit(() -> judge(model, model.probability(y, p)));
@@ -103,10 +105,10 @@ public final class AimRnnCheck extends Check {
         if (platform != null && !platform.isRunning()) {
             return; // window finished after the plugin was disabled
         }
-        double custom = setting("threshold", 0.0);
+        double custom = setting("threshold", 0.6);
         double threshold = custom > 0.0 ? custom : model.getThreshold();
-        int keep = (int) Math.max(1, Math.min(history.length, setting("history", 5.0)));
-        int needed = (int) Math.max(1, Math.min(keep, setting("needed", 3.0)));
+        int keep = (int) Math.max(1, Math.min(history.length, setting("history", 1.0)));
+        int needed = (int) Math.max(1, Math.min(keep, setting("needed", 1.0)));
 
         history[historyNext] = probability;
         historyNext = (historyNext + 1) % history.length;
@@ -122,15 +124,14 @@ public final class AimRnnCheck extends Check {
         }
         data.debug("&7rnn p=" + MathUtil.round(probability, 3) + dev.prisma.ac.gui.Lang.t(" sopra soglia ", " above threshold ") + over + "/" + seen);
         if (over >= needed) {
-            // 0.12: second opinion. On the killaura bench (opponent
+            // standalone 0: second opinion. On the killaura bench (opponent
             // strafing) the network gives humans the same values as the auras:
             // 20-65% of the windows above threshold for everyone, max 0.96, and
             // no rule (threshold, k windows out of n) separates the two. On its own
-            // it flagged 7-43% of human sessions. So it flags only
-            // if another aim or aura check has flagged recently
-            // (standalone: 1 to go back to the old behavior). The history stays: if
+            // it flagged 7-43% of human sessions. With standalone 0 it flags only
+            // if another aim or aura check has flagged recently. The history stays: if
             // the other check comes later, the next window counts.
-            boolean standalone = setting("standalone", 0.0) >= 0.5;
+            boolean standalone = setting("standalone", 1.0) >= 0.5;
             long since = dev.prisma.ac.util.Clock.millis() - data.getLastAimFlag();
             if (!standalone && (data.getLastAimFlag() == 0L || since > (long) setting("corroborateMs", 60000.0))) {
                 data.debug("&7rnn: " + over + "/" + seen + dev.prisma.ac.gui.Lang.t(" sopra soglia, ma nessun altro check di mira: non segnala", " above threshold, but no other aim check: not flagging"));
