@@ -158,8 +158,11 @@ public final class PrismaPlugin extends JavaPlugin {
      *         A SUCCESSFULLY_LOADED without DOWNLOADED, B minLoadMs off; alerts 0, punishable 0).
      * 0.12.1: 62 (antiEsp.entities.locatorBar and locatorBarStep: a hidden player stays on the locator bar as a
      *         direction only, rounded to 5 degrees).
+     * 0.12.1: 63 (English names: the default ladder ids warning/kick/tempban, a step's reasonId, gui.theme
+     *         dark/classic, client-brand.mode observe/alert/off, the modcheck prefix notice:; the old ones are
+     *         still read).
      */
-    private static final int CONFIG_VERSION = 62;
+    private static final int CONFIG_VERSION = 63;
 
     @Override
     public void onEnable() {
@@ -481,6 +484,12 @@ public final class PrismaPlugin extends JavaPlugin {
                 }
             }
         }
+        // 0.12.1 (63): the ladder ids, a step's reason key and the values of gui.theme, client-brand.mode and the
+        // modcheck notice keys get their English names; the admin's values stay. Before the pass that
+        // adds the jar's keys, which leaves the ladder alone when the server has one.
+        if (version < 63) {
+            corrected += dev.prisma.ac.compat.ConfigUpgrade.to63(config);
+        }
         for (java.util.Map.Entry<String, Object> entry : oldFactory.entrySet()) {
             String path = entry.getKey();
             if (!config.isSet(path) || !defaults.isSet(path)) {
@@ -502,14 +511,7 @@ public final class PrismaPlugin extends JavaPlugin {
                 corrected++;
             }
         }
-        int added = 0;
-        for (String key : defaults.getKeys(true)) {
-            if (defaults.isConfigurationSection(key) || config.isSet(key)) {
-                continue;
-            }
-            config.set(key, defaults.get(key));
-            added++;
-        }
+        int added = dev.prisma.ac.compat.ConfigUpgrade.addMissing(config, defaults);
         config.set("config-version", CONFIG_VERSION);
         saveConfig();
         getLogger().info(dev.prisma.ac.gui.Lang.t("config.yml aggiornato dalla versione ", "config.yml updated from version ") + version + dev.prisma.ac.gui.Lang.t(" alla ", " to ") + CONFIG_VERSION

@@ -161,7 +161,7 @@ final class GuiMainMenu extends GuiMenu {
                 Lang.t("&7Adesso: ", "&7Now: ") + (dark ? Lang.t("&fscuro", "&fdark") : Lang.t("&fclassico", "&fclassic")),
                 "",
                 "&eClick: " + (dark ? Lang.t("classico", "classic") : Lang.t("scuro", "dark"))), click -> {
-            editor.set("gui.theme", dark ? "classico" : "scuro");
+            editor.set("gui.theme", dark ? "classic" : "dark");
             editor.saveAndApply();
             open();
         });

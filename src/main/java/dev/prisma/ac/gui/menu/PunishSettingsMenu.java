@@ -176,7 +176,7 @@ public final class PunishSettingsMenu extends Menu {
                     }
                     PunishReason first = staff.getReasons().stream().findFirst().orElse(null);
                     editor.set("punish.ladder." + key + ".vl", 150);
-                    editor.set("punish.ladder." + key + ".motivo", first == null ? "" : first.getId());
+                    editor.set("punish.ladder." + key + "." + dev.prisma.ac.compat.ConfigUpgrade.STEP_REASON, first == null ? "" : first.getId());
                     editor.set("punish.ladder." + key + ".builtInBan", false);
                     if (first == null) {
                         editor.set("punish.ladder." + key + ".command", dev.prisma.ac.gui.Lang.t("kick %player% Comportamento sospetto", "kick %player% Suspicious behavior"));

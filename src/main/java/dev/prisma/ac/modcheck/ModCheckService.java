@@ -195,7 +195,7 @@ public final class ModCheckService implements Listener {
         /** 0.12: End credits on screen: no signs */
         volatile boolean credits;
         String found;
-        /** 0.12.1: protections found ("avviso:" keys, e.g. OpSec): they are not cheats */
+        /** 0.12.1: protections found ("notice:" keys, e.g. OpSec): they are not cheats */
         String protection;
         boolean blocked;
         boolean blockedNotified;

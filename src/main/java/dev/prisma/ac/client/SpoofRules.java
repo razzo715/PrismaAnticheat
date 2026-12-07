@@ -60,7 +60,7 @@ public final class SpoofRules {
     public static final class ModcheckView {
         /** clients found ("Meteor Client"), null if none */
         public final String found;
-        /** protections found (keys "avviso:", e.g. OpSec), null if none */
+        /** protections found (keys "notice:", e.g. OpSec), null if none */
         public final String protection;
         /** blocked translations */
         public final boolean blocked;

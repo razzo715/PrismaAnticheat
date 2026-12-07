@@ -42,7 +42,7 @@
 # startup the plugin makes a copy of it (config-backup-vN.yml), adds the missing
 # sections and updates the factory values that are known to cause false positives
 # (only if you had not changed them yourself). Do not touch this number.
-config-version: 62
+config-version: 63
 
 # The alert message. Placeholders: %player% %check% %info% %vl% (with the
 # severity color) %ping% %tps% %client-brand% (the declared client).
@@ -171,17 +171,17 @@ packetevents:
 
 # Look of the menus (/prisma settings, /punish, /sus). It can also be changed from
 # the main menu (Menu look).
-#   scuro     (dark) black border with purple glass panes beside the icon, titles
+#   dark      black border with purple glass panes beside the icon, titles
 #             with symbols, descriptions with a separator, on/off dots
-#   classico  (classic) plain gray glass
+#   classic   plain gray glass
 # language: en | it. The language of the whole plugin: chat messages,
 # command help, alerts and flag reasons, menus, the explanations of every check
 # and every parameter (what it does, what changes when you raise or lower it).
 # It can also be changed from the main menu. English by default:
 # a config.yml that already has "it" stays in Italian. The ban, kick and alert
-# texts in this file and in punizioni.yml are yours: edit them in any language.
+# texts in this file and in punishments.yml are yours: edit them in any language.
 gui:
-  theme: scuro
+  theme: dark
   language: en
 
 # BEDROCK. Many checks exclude Bedrock players (Geyser/
@@ -215,18 +215,18 @@ client-brand:
   # "vanilla" and registers channels is lying.
   #
   # mode:
-  #   osserva  (observe; the default) for every join, writes brand, channels and
-  #            the packet sequence to canali.log and counts them (/prisma
-  #            channels). The rules run but only write "avrebbe segnalato"
-  #            (would have flagged). Leave it like this for a week, look at what
+  #   observe  (the default) for every join, writes brand, channels and
+  #            the packet sequence to channels.log and counts them (/prisma
+  #            channels). The rules run but only write "would have
+  #            flagged". Leave it like this for a week, look at what
   #            the clients on your server really send, fix the lists
-  #            below and then switch to "avvisa".
-  #   avvisa   (alert) the rules send a notice to staff: never VL, never a ban
+  #            below and then switch to "alert".
+  #   alert    the rules send a notice to staff: never VL, never a ban
   #            (spoofing the brand is not cheating, OpSec does it for
   #            privacy). Anyone who triggers a strong rule joins the
   #            watched players (watch: true): recording and test bot
   #            at the next fight.
-  #   spento   (off) nothing.
+  #   off      nothing.
   # decideSeconds: the judgment is made once, this many seconds after the end of
   #   the configuration phase (brand and channels arrive at different moments).
   # strict: enables the weak rules (loaderWithoutChannels, changedMidGame).
@@ -248,14 +248,14 @@ client-brand:
   #   deniedBrands, deniedChannels   known cheat clients
   #   ignoredChannels   channels not to count: the ones the proxy adds
   #                     (BungeeCord registers bungeecord:main on behalf of the
-  #                     client). Behind a proxy, test in "osserva" first.
+  #                     client). Behind a proxy, test in "observe" first.
   #   loaderChannels    "brand -> channels": a mod loader and its channels
   #
   # Bedrock (Geyser/Floodgate) is excluded; with Floodgate on this server
   # players pretending to be Bedrock are caught too. Test everything behind the
-  # proxy and with ViaVersion (old clients translated) before switching to "avvisa".
+  # proxy and with ViaVersion (old clients translated) before switching to "alert".
   # -------------------------------------------------
-  mode: osserva
+  mode: observe
   log: true
   decideSeconds: 2
   watch: true
@@ -377,7 +377,7 @@ sensitivity: 3
 #  enabled: true = only checks in automatic mode punish on their own
 #  (autoPunish: 1, the default for punishable checks). In each check's
 #  menu: Punishment -> Alerts only / Manual / Automatic.
-#  motivo: <id> in a step uses a reason from punizioni.yml (durations for
+#  reasonId: <id> in a step uses a reason from punishments.yml (durations for
 #  repeat offences, history, ban screen) instead of command/builtInBan.
 # =====================================================
 punish:
@@ -386,13 +386,13 @@ punish:
   dryRun: true
   cooldownSeconds: 30
   ladder:
-    avviso:
+    warning:
       vl: 10
       command: "say %player% is under observation"
-    espulsione:
+    kick:
       vl: 25
       command: "kick %player% Suspicious behavior"
-    ban-temporaneo:
+    tempban:
       vl: 50
       builtInBan: true
       banMinutes: 1440
@@ -790,7 +790,7 @@ checks:
   #
   # keys: "Name=key" (translation) or "Name=keybind:key" (registered key
   # binding: it finds the mod even if the mod removed its translations).
-  # "Name=avviso:key" is a protection (OpSec): found = alert, never
+  # "Name=notice:key" is a protection (OpSec): found = alert, never
   # a violation. Nine keys = one sign: the 55
   # below are 7 signs. To add more: open the mod's .jar, file
   # assets/<mod>/lang/en_us.json, copy a SHORT key that exists ONLY
@@ -893,7 +893,7 @@ checks:
       - "Wurst (before 7.41.1)=keybind:key.wurst.zoom"
       - "LiquidBounce=liquidbounce.module.killaura.name"              # usually answers like vanilla
       # ---- PROTECTIONS (alert, not a cheat) ----
-      - "OpSec (protection)=avviso:opsec.config.title"
+      - "OpSec (protection)=notice:opsec.config.title"
       # seed cracker (key of its 26.2 build), off unless uncommented:
       # - "Crackers=crackers.foundSeed"
 
@@ -3960,7 +3960,7 @@ checks:
 #  WATCHLIST - /prisma watch <player> [reason]
 # =====================================================
 # For the players staff want to keep an eye on (/prisma watchlist
-# lists them, /prisma unwatch removes them; the file is sorvegliati.yml).
+# lists them, /prisma unwatch removes them; the file is watchlist.yml).
 #   record           when a watched player joins, a recording starts
 #                    automatically (/prisma record, label "sorvegliato"
 #                    (watched)); it stops and is saved when they leave
@@ -4006,7 +4006,7 @@ watchlist:
 #                    are still counted)
 #   targetMinutes    for the same reported player, replay and Discord at
 #                    most once every this many minutes (all are counted)
-# Everything ends up in flags/segnalazioni.log; /prisma info shows how
+# Everything ends up in flags/reports.log; /prisma info shows how
 # many reports a player has received in the last 24 hours.
 reports:
   enabled: true
@@ -4397,7 +4397,7 @@ logs:
 #  banwave, appointments (/prisma staff add|remove), exemptions, settings
 #  changes, reloads, freeze, vanish of other players, the watchlist, alts
 #  forget, active tests, and replays and recordings started by hand. One
-#  line per action in plugins/PrismaAC/staff-azioni.log (it can also be
+#  line per action in plugins/PrismaAC/staff-actions.log (it can also be
 #  opened with a text editor). No command in game deletes it.
 #    keepDays           lines older than this are deleted at startup
 #                       (0 = never)
@@ -4425,7 +4425,7 @@ audit:
 #  For each check: flags per hour and HOW MANY different players it flags out
 #  of how many were online. A check that flags warnPercent% of the server or
 #  more is red: they are not all cheaters, it needs tuning. False positives
-#  marked by staff ([FP] on alerts, /prisma fp) stay in flags/falsi-positivi.log.
+#  marked by staff ([FP] on alerts, /prisma fp) stay in flags/verdicts.log.
 # =====================================================
 stats:
   warnPercent: 20

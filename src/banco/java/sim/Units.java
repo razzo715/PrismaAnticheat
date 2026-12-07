@@ -1695,6 +1695,8 @@ public final class Units {
         ReportsBench.run(Units::expect2);
         // ---------------- data files under their English names, reason ids of both ----------------
         DataFilesBench.run(Units::expect2);
+        // ---------------- config.yml version 63, English ids and values ----------------
+        ConfigUpgradeBench.run(Units::expect2);
         // ---------------- 0.12.1: corrections after a flag (setback, blocks, hits) ----------------
         MitigationBench.run(Units::expect2);
 

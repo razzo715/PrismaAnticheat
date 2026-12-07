@@ -34,8 +34,8 @@ import java.util.List;
  * With more than three keys each line carries up to three, separated by
  * {@link #SEPARATOR} ({@code "%s\u2016%s\u2016%s"}): nine keys per sign
  * instead of three, so fewer signs at every join. With three keys or fewer
- * the sign is identical to before. A key written {@code Nome=avviso:chiave}
- * is a protection (OpSec): found means "avviso" (notice), not "cheat client".
+ * the sign is identical to before. A key written {@code Name=notice:key}
+ * ({@code avviso:} in older builds) is a protection (OpSec): found means a notice, not "cheat client".
  *
  * The cheat key sits inside a "%s" (format with an argument): some
  * protections look only at the outer text and let the
@@ -72,7 +72,9 @@ public final class SignProbe {
     /** Config prefix for "keybind" lines instead of "translation" lines. */
     public static final String KEYBIND_PREFIX = "keybind:";
     /** 0.12.1: config prefix for the protections (OpSec): found = notice, not cheat. */
-    public static final String NOTICE_PREFIX = "avviso:";
+    public static final String NOTICE_PREFIX = "notice:";
+    /** The same prefix in the config of older builds. */
+    public static final String OLD_NOTICE_PREFIX = "avviso:";
     /** 0.12.1: keys per sign (three lines of three) and per line. */
     public static final int MAX_KEYS = 9;
     private static final int PER_LINE = 3;
@@ -104,7 +106,7 @@ public final class SignProbe {
         }
 
         /**
-         * "Nome=chiave", "Nome=keybind:chiave" or (0.12.1) "Nome=avviso:chiave"
+         * "Name=key", "Name=keybind:key" or (0.12.1) "Name=notice:key" ("avviso:" in older builds)
          * as in the config; null if the line is not valid.
          */
         public static Key parse(String line) {
@@ -115,8 +117,10 @@ public final class SignProbe {
             String client = eq > 0 ? line.substring(0, eq).trim() : "?";
             String key = (eq > 0 ? line.substring(eq + 1) : line).trim();
             boolean notice = key.regionMatches(true, 0, NOTICE_PREFIX, 0, NOTICE_PREFIX.length());
-            if (notice) {
-                key = key.substring(NOTICE_PREFIX.length()).trim();
+            boolean oldNotice = !notice && key.regionMatches(true, 0, OLD_NOTICE_PREFIX, 0, OLD_NOTICE_PREFIX.length());
+            if (notice || oldNotice) {
+                key = key.substring((notice ? NOTICE_PREFIX : OLD_NOTICE_PREFIX).length()).trim();
+                notice = true;
             }
             boolean keybind = key.regionMatches(true, 0, KEYBIND_PREFIX, 0, KEYBIND_PREFIX.length());
             if (keybind) {
@@ -133,7 +137,7 @@ public final class SignProbe {
     public static final class Result {
         /** clients found, with the translation that gave them away */
         public final List<String> detected = new ArrayList<>();
-        /** 0.12.1: protections found ("avviso:" keys): they are not cheats */
+        /** 0.12.1: protections found ("notice:" keys): they are not cheats */
         public final List<String> notices = new ArrayList<>();
         /** at least one key came back raw: translations blocked */
         public boolean blocked;

@@ -81,11 +81,11 @@ public final class BrandBench {
         for (int i = 1; i <= 9; i++) {
             String line = i == 5 ? "Meteor Client=key.meteor-client.open-gui"
                     : i == 6 ? "Freecam=keybind:key.freecam.toggle"
-                    : i == 9 ? "OpSec (protezione)=avviso:opsec.config.title"
+                    : i == 9 ? "OpSec (protection)=notice:opsec.config.title"
                     : "Mod" + i + "=key.mod" + i + ".x";
             keys.add(SignProbe.Key.parse(line));
         }
-        expect.accept("modcheck 0.12.1: 'avviso:' read as protection", keys.get(8).notice
+        expect.accept("modcheck 0.12.1: 'notice:' read as protection", keys.get(8).notice
                 && keys.get(8).key.equals("opsec.config.title") && !keys.get(4).notice);
         SignProbe probe = new SignProbe(keys, "prisma-nove", "~nOnce");
         String[] json = probe.jsonLines();
@@ -150,8 +150,8 @@ public final class BrandBench {
                 three && !fourth && other && later);
         SpoofRules rules = SpoofRules.from(config.getConfigurationSection("client-brand"));
         expect.accept("channels: config expressions valid " + rules.getErrors(), rules.getErrors().isEmpty());
-        expect.accept("channels: 'osserva' by default (data first, then the rules)",
-                "osserva".equals(config.getString("client-brand.mode")));
+        expect.accept("channels: 'observe' by default (data first, then the rules)",
+                "observe".equals(config.getString("client-brand.mode")));
     }
 
     // ------------------------------------------------------------------ sequences

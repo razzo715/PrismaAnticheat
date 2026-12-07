@@ -1,6 +1,7 @@
 package dev.prisma.ac.gui.menu;
 
 import dev.prisma.ac.PrismaPlugin;
+import dev.prisma.ac.compat.ConfigUpgrade;
 import dev.prisma.ac.gui.Items;
 import dev.prisma.ac.gui.Menu;
 import dev.prisma.ac.gui.ParamEditor;
@@ -42,11 +43,20 @@ public final class LadderStepMenu extends Menu {
         return "punish.ladder." + key + "." + sub;
     }
 
+    /** The step's reason id, under its key: the "motivo" of an older build goes away. */
+    private void setReason(ConfigEditor editor, String id) {
+        editor.set(path(ConfigUpgrade.STEP_REASON), id);
+        if (editor.cfg().isSet(path(ConfigUpgrade.OLD_STEP_REASON))) {
+            editor.set(path(ConfigUpgrade.OLD_STEP_REASON), null);
+        }
+    }
+
     @Override
     protected void build() {
         ConfigEditor editor = plugin.getStaff().getEditor();
         double vl = editor.getDouble(path("vl"), 20);
-        String reasonId = editor.getString(path("motivo"), "");
+        String reasonId = editor.getString(path(ConfigUpgrade.STEP_REASON),
+                editor.getString(path(ConfigUpgrade.OLD_STEP_REASON), ""));
         boolean builtIn = editor.getBoolean(path("builtInBan"), false);
         String command = editor.getString(path("command"), "");
         int mode = !reasonId.isEmpty() ? 0 : builtIn ? 2 : 1;
@@ -90,16 +100,16 @@ public final class LadderStepMenu extends Menu {
             // file, and a null would make the menu show the jar's value.
             if (next == 0) {
                 PunishReason first = plugin.getStaff().getPunishments().getReasons().stream().findFirst().orElse(null);
-                editor.set(path("motivo"), first == null ? "killaura" : first.getId());
+                setReason(editor, first == null ? "killaura" : first.getId());
                 editor.set(path("builtInBan"), false);
             } else if (next == 1) {
-                editor.set(path("motivo"), "");
+                setReason(editor, "");
                 editor.set(path("builtInBan"), false);
                 if (command.isEmpty()) {
                     editor.set(path("command"), dev.prisma.ac.gui.Lang.t("kick %player% Comportamento sospetto", "kick %player% Suspicious behavior"));
                 }
             } else {
-                editor.set(path("motivo"), "");
+                setReason(editor, "");
                 editor.set(path("builtInBan"), true);
                 if (!editor.cfg().isSet(path("banMinutes"))) {
                     editor.set(path("banMinutes"), 1440);
@@ -117,7 +127,7 @@ public final class LadderStepMenu extends Menu {
                     reason == null ? "" : "&7" + reason.getType().label() + " " + reason.getDurationsText(),
                     "",
                     dev.prisma.ac.gui.Lang.t("&eClick: scegli", "&eClick: choose")), click -> new ReasonPickerMenu(plugin, viewer, this, picked -> {
-                editor.set(path("motivo"), picked.getId());
+                setReason(editor, picked.getId());
                 editor.saveAndApply();
                 open();
             }).open());

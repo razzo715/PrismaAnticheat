@@ -43,12 +43,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * 0.12.1: client brands and channels, from observation to rules.
  *
  * <ol>
- *   <li><b>Observe</b> ({@code mode: osserva}, the default): for every join, {@code channels.log} records the
+ *   <li><b>Observe</b> ({@code mode: observe}, the default): for every join, {@code channels.log} records the
  *       brand, the registered channels and the sequence of custom packets (configuration and play phase), and the
- *       combinations are counted ({@code /prisma canali}). The rules run anyway, but only write "avrebbe
- *       segnalato" (would have flagged): after a week you know what the server's clients really send, and you
+ *       combinations are counted ({@code /prisma channels}). The rules run anyway, but only write "would
+ *       have flagged": after a week you know what the server's clients really send, and you
  *       decide based on the data.</li>
- *   <li><b>Warn</b> ({@code mode: avvisa}): the strong and medium rules (and the weak ones with {@code strict})
+ *   <li><b>Alert</b> ({@code mode: alert}): the strong and medium rules (and the weak ones with {@code strict})
  *       send a warning to staff, never a violation: spoofing the brand is not cheating. Whoever triggers a strong
  *       rule joins the watched players ({@code watch}): recording and test bot at the next fight.</li>
  * </ol>
@@ -66,7 +66,16 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     private static final long ORPHAN_MS = 120_000L;
 
     public enum Mode {
-        SPENTO, OSSERVA, AVVISA
+        OFF, OBSERVE, ALERT;
+
+        /** client-brand.mode, also with the values of older builds (osserva, avvisa, spento); observe otherwise. */
+        public static Mode parse(String raw) {
+            return switch (raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT)) {
+                case "alert", "avvisa" -> ALERT;
+                case "off", "spento" -> OFF;
+                default -> OBSERVE;
+            };
+        }
     }
 
     /** Per player: when they joined, what has already triggered. */
@@ -95,7 +104,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     private boolean proxy;
 
     private volatile SpoofRules rules = new SpoofRules();
-    private volatile Mode mode = Mode.OSSERVA;
+    private volatile Mode mode = Mode.OBSERVE;
     private volatile boolean log = true;
     private volatile boolean watch = true;
     private volatile long decideMs = 2000L;
@@ -114,12 +123,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
             plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("[canali] espressione non valida in client-brand: ", "[canali] invalid expression in client-brand: ") + error);
         }
         rules = fresh;
-        String m = section == null ? "osserva" : section.getString("mode", "osserva");
-        mode = switch (m.toLowerCase(Locale.ROOT)) {
-            case "avvisa", "alert" -> Mode.AVVISA;
-            case "spento", "off" -> Mode.SPENTO;
-            default -> Mode.OSSERVA;
-        };
+        mode = Mode.parse(section == null ? null : section.getString("mode", "observe"));
         log = section == null || section.getBoolean("log", true);
         watch = section == null || section.getBoolean("watch", true);
         decideMs = (long) (Math.max(0.5, Math.min(10.0, section == null ? 2.0 : section.getDouble("decideSeconds", 2.0)))
@@ -157,7 +161,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
-        if (mode == Mode.SPENTO) {
+        if (mode == Mode.OFF) {
             return;
         }
         try {
@@ -233,7 +237,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
 
     /** Every half second: the decisions, the cross-check with modcheck, the changes (strict). */
     private void tick() {
-        if (mode == Mode.SPENTO) {
+        if (mode == Mode.OFF) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -289,10 +293,10 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     }
 
     private String verb() {
-        return mode == Mode.AVVISA ? dev.prisma.ac.gui.Lang.t("segnalato ", "flagged ") : dev.prisma.ac.gui.Lang.t("avrebbe segnalato ", "would have flagged ");
+        return mode == Mode.ALERT ? dev.prisma.ac.gui.Lang.t("segnalato ", "flagged ") : dev.prisma.ac.gui.Lang.t("avrebbe segnalato ", "would have flagged ");
     }
 
-    /** The verdicts: always counted; warnings and watching only in avvisa mode. */
+    /** The verdicts: always counted; warnings and watching only in alert mode. */
     private void act(Player player, Tracked t, List<SpoofRules.Finding> found) {
         for (SpoofRules.Finding f : found) {
             if (!t.fired.add(f.rule)) {
@@ -300,7 +304,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
             }
             t.findings.add(f);
             ruleCounts.merge(f.rule, 1, Integer::sum);
-            if (mode != Mode.AVVISA) {
+            if (mode != Mode.ALERT) {
                 continue;
             }
             PlayerData data = plugin.getDataManager() == null ? null : plugin.getDataManager().get(player.getUniqueId());
@@ -337,7 +341,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     public List<String> statsLines() {
         List<String> out = new ArrayList<>();
         out.add(dev.prisma.ac.gui.Lang.t("&7Brand e canali, modalita' &f", "&7Brand and channels, mode &f") + mode.name().toLowerCase(Locale.ROOT)
-                + (mode == Mode.OSSERVA ? dev.prisma.ac.gui.Lang.t(" &8(le regole contano, nessun avviso)", " &8(rules are counted, no alerts)") : "")
+                + (mode == Mode.OBSERVE ? dev.prisma.ac.gui.Lang.t(" &8(le regole contano, nessun avviso)", " &8(rules are counted, no alerts)") : "")
                 + (proxy ? dev.prisma.ac.gui.Lang.t(" &e(dietro un proxy)", " &e(behind a proxy)") : "") + dev.prisma.ac.gui.Lang.t(" &8- dal ", " &8- since ") + (statsSince == null ? "?" : statsSince));
         List<Map.Entry<String, Integer>> list = new ArrayList<>(combos.entrySet());
         list.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
@@ -352,7 +356,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
         if (ruleCounts.isEmpty()) {
             out.add(dev.prisma.ac.gui.Lang.t("&7Regole: &fnessuna e' scattata", "&7Rules: &fnone triggered"));
         } else {
-            StringBuilder sb = new StringBuilder(dev.prisma.ac.gui.Lang.t("&7Regole", "&7Rules") + (mode == Mode.AVVISA ? "" : dev.prisma.ac.gui.Lang.t(" (avrebbero segnalato)", " (would have flagged)")) + ": ");
+            StringBuilder sb = new StringBuilder(dev.prisma.ac.gui.Lang.t("&7Regole", "&7Rules") + (mode == Mode.ALERT ? "" : dev.prisma.ac.gui.Lang.t(" (avrebbero segnalato)", " (would have flagged)")) + ": ");
             ruleCounts.forEach((k, v) -> sb.append("&f").append(k).append(" &7").append(v).append("  "));
             out.add(sb.toString().trim());
         }
@@ -407,9 +411,9 @@ public final class ClientChannelService extends PacketListenerAbstract implement
             for (SpoofRules.Finding f : t.findings) {
                 parts.add(f.rule);
             }
-            verdict = (mode == Mode.AVVISA ? "&e" : dev.prisma.ac.gui.Lang.t("&7avrebbe segnalato: &e", "&7would have flagged: &e")) + String.join(", ", parts);
+            verdict = (mode == Mode.ALERT ? "&e" : dev.prisma.ac.gui.Lang.t("&7avrebbe segnalato: &e", "&7would have flagged: &e")) + String.join(", ", parts);
         }
-        out.add(dev.prisma.ac.gui.Lang.t("&7Brand e canali: ", "&7Brand and channels: ") + verdict + (mode == Mode.OSSERVA ? dev.prisma.ac.gui.Lang.t(" &8(modalita' osserva)", " &8(osserva mode)") : ""));
+        out.add(dev.prisma.ac.gui.Lang.t("&7Brand e canali: ", "&7Brand and channels: ") + verdict + (mode == Mode.OBSERVE ? dev.prisma.ac.gui.Lang.t(" &8(modalita' observe)", " &8(observe mode)") : ""));
         return out;
     }
 

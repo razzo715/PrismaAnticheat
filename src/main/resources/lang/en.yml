@@ -723,7 +723,7 @@ checks:
         down: "Only close players: the starts of a long-range aimbot are missed."
       mobs:
         what: "1 = mobs count too (the one hit, or the one closest to the crosshair); 0 = only players."
-        up: "1: mobs too, such as the zombie of /prisma bersaglio; a mob farm can flag."
+        up: "1: mobs too, such as the zombie of /prisma target; a mob farm can flag."
         down: "0: only players, the mobs never flag."
       grow:
         what: "How much (blocks) the box grows on every side to count the view as on the target."

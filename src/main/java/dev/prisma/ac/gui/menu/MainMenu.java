@@ -299,7 +299,7 @@ public final class MainMenu extends Menu {
                 Lang.t("&7acceso/spento. Classico: come prima.", "&7dots. Classic: as before."),
                 "",
                 "&eClick: " + (dark ? Lang.t("classico", "classic") : Lang.t("scuro", "dark"))), click -> {
-            editor.set("gui.theme", dark ? "classico" : "scuro");
+            editor.set("gui.theme", dark ? "classic" : "dark");
             editor.saveAndApply();
             open();
         });

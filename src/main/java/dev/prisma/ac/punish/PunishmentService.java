@@ -151,7 +151,7 @@ public final class PunishmentService {
                         step.getBoolean("builtInBan", false),
                         step.getString("reason", dev.prisma.ac.gui.Lang.t("Comportamento sospetto", "Suspicious behavior")),
                         (long) step.getDouble("banMinutes", 0.0),
-                        step.getString("motivo", "")));
+                        dev.prisma.ac.compat.ConfigUpgrade.stepReasonId(step)));
             }
         }
         // From the highest step to the lowest: only the most severe one reached is applied.

@@ -14,11 +14,11 @@ import java.util.regex.Pattern;
  * class dresses them up at draw time, according to {@code gui.theme} in the
  * config:
  * <ul>
- *   <li><b>scuro</b> (dark, the default): black glass border with two purple panes
+ *   <li><b>dark</b> (the default; {@code scuro} in older builds): black glass border with two purple panes
  *       at the sides of the top icon, titles "&#10022; PrismaAC &#9475; ...", names
  *       with a small purple arrow, descriptions below a separator line,
  *       green and red dots for on/off, hints "&#187; Click: apri";</li>
- *   <li><b>classico</b> (classic): the old colors (gray glass, texts as they were).</li>
+ *   <li><b>classic</b> ({@code classico} in older builds): the old colors (gray glass, texts as they were).</li>
  * </ul>
  * In both, the bottom row is the same in every menu: back on the
  * left, close on the right.
@@ -54,8 +54,13 @@ public final class Theme {
         if (!Platform.running()) {
             return true;
         }
-        String theme = Platform.get().config().getString("gui.theme", "scuro");
-        return theme == null || !theme.trim().equalsIgnoreCase("classico");
+        return isDark(Platform.get().config().getString("gui.theme", "dark"));
+    }
+
+    /** Every value but "classic" (or the older "classico") is the dark theme. */
+    public static boolean isDark(String theme) {
+        String t = theme == null ? "" : theme.trim();
+        return !t.equalsIgnoreCase("classic") && !t.equalsIgnoreCase("classico");
     }
 
     /** The glass of the borders and of the empty slots. */
