@@ -81,11 +81,11 @@ The default ladder: an alert at 10 VL, a kick at 25, a 24-hour ban at 50 and a p
 | File | What it holds |
 |---|---|
 | `config.yml` | checks, thresholds, alerts, mitigation, punishment ladder, anti-ESP, staff features. Every option is commented, and the in-game menu shows the same comments |
-| `punizioni.yml` | the staff punishment reasons used by `/punish` (durations, repeat offences, icons) |
+| `punishments.yml` | the staff punishment reasons used by `/punish` (durations, repeat offences, icons) |
 | `lang/` | plugin messages (`en`, `it`) |
 
 - **Language:** `gui.language: en` or `it`, also switchable from the main menu. Ban, kick and alert texts you write in the config are yours, in any language.
-- **Upgrades:** on startup an old `config.yml` is backed up as `config-backup-vN.yml`. New sections are added, and factory values that caused false positives are fixed, but only where you had not changed them.
+- **Upgrades:** on startup an old `config.yml` is backed up as `config-backup-vN.yml`. New sections are added, and factory values that caused false positives are fixed, but only where you had not changed them. Data files with the Italian names of older builds (`punizioni.yml`, `storico.yml`, `sorvegliati.yml`, `canali.log`...) get their English names at the first start; a YAML file whose keys change keeps the old one as `<file>.old`.
 - **Check-free zones:** `zones.worlds` and `zones.regions` (WorldGuard) take check names, categories (`movement`, `combat`, `aim`, `world`, `inventory`, `packet`...) or `"*"`. The anti-crash packet limiter always stays on.
 - **Disabling a check:** set `enabled: false` in its section. A check missing from an old config still runs with factory values; the log lists those checks at startup.
 
@@ -106,7 +106,7 @@ The default ladder: an alert at 10 VL, a kick at 25, a 24-hour ban at 50 and a p
 | `/prisma tuning [check]` | precision from the votes, and thresholds to raise |
 | `/prisma exempt <player> <check\|*> <seconds>` | timed exemption |
 | `/prisma replay <player>` | save the last seconds as evidence |
-| `/prisma audit [staff\|player\|action]` | who in the staff did what: bans, appointments, exemptions, settings changes (`staff-azioni.log`) |
+| `/prisma audit [staff\|player\|action]` | who in the staff did what: bans, appointments, exemptions, settings changes (`staff-actions.log`) |
 | `/prisma record <player> <legit\|cheat\|off>` | record a CSV trace to calibrate the aim checks (`records/<label>_<anonymous id>_<date>.csv`: no player name, the staff log says whose it is) |
 | `/prisma watch <player> [reason]` · `unwatch` · `watchlist` | watched players: notice on join, recording, test bot |
 | `/prisma alts <player>` | accounts seen from the same address |

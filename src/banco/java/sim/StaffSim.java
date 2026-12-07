@@ -258,7 +258,7 @@ public final class StaffSim {
         check("one file per player", other.total() == 1, null);
         log.shutdown();
 
-        // restart: names from nomi.txt, old lines removed
+        // restart: names from names.txt, old lines removed
         File marioFile = new File(new File(dir, "flags"), mario + ".log");
         String old = (now - 40L * 86_400_000L) + "\treach\tCombat\t1.0\t40\tworld\tvecchissimo\n";
         Files.write(marioFile.toPath(), (old + new String(Files.readAllBytes(marioFile.toPath()))).getBytes());
@@ -275,7 +275,7 @@ public final class StaffSim {
 
     private static void stats() throws Exception {
         System.out.println("--- check statistics");
-        File fp = new File(Files.createTempDirectory("prisma-stats").toFile(), "falsi-positivi.log");
+        File fp = new File(Files.createTempDirectory("prisma-stats").toFile(), "false-positives.log");
         FlagStats s = new FlagStats(fp);
         long now = 10_000_000_000L;
         s.load(now - 2 * 3_600_000L);
@@ -320,14 +320,14 @@ public final class StaffSim {
         File dir = Files.createTempDirectory("prisma-punish").toFile();
         Logger log = Logger.getLogger("prisma-punish-test");
         dev.prisma.ac.log.PunishmentRecords r = new dev.prisma.ac.log.PunishmentRecords(dir, log);
-        try (java.io.InputStream defaults = StaffSim.class.getClassLoader().getResourceAsStream("punizioni.yml")) {
+        try (java.io.InputStream defaults = StaffSim.class.getClassLoader().getResourceAsStream("punishments.yml")) {
             r.load(defaults);
         }
         dev.prisma.ac.staff.PunishReason killaura = r.reason("killaura");
-        check("reasons from the jar's punizioni.yml (server file missing)", killaura != null && r.reasons().size() >= 5
-                && !r.message("schermata-ban").isEmpty(), String.valueOf(r.reasons().size()));
+        check("reasons from the jar's punishments.yml (server file missing)", killaura != null && r.reasons().size() >= 5
+                && !r.message("ban-screen").isEmpty(), String.valueOf(r.reasons().size()));
         String key = r.key("Mario", null);
-        check("without a UUID the history uses the name", key.equals("nome-mario"), key);
+        check("without a UUID the history uses the name", key.equals("name-mario"), key);
         long first = r.nextDuration(key, killaura);
         r.record(key, "Mario", "Staff", "BAN", "7 giorni", "killaura", "Killaura");
         long second = r.nextDuration(key, killaura);
@@ -339,19 +339,19 @@ public final class StaffSim {
         UUID id = new UUID(300, 1);
         r.remember("Mario", id);
         check("on join the name's history moves to the UUID", r.knownUuid("mario").equals(id)
-                && r.history(id.toString()).size() == 1 && r.history("nome-mario").isEmpty(),
+                && r.history(id.toString()).size() == 1 && r.history("name-mario").isEmpty(),
                 String.valueOf(r.history(id.toString())));
         dev.prisma.ac.log.PunishmentRecords reloaded = new dev.prisma.ac.log.PunishmentRecords(dir, log);
         reloaded.load(null);
-        check("storico.yml read back from disk (UUID, revoked entry)", reloaded.history(id.toString()).size() == 1
+        check("punishment-history.yml read back from disk (UUID, revoked entry)", reloaded.history(id.toString()).size() == 1
                 && reloaded.history(id.toString()).get(0).revoked() && id.equals(reloaded.knownUuid("Mario")), null);
-        File broken = new File(dir, "storico.yml");
-        Files.writeString(broken.toPath(), "giocatori: [ rotto");
+        File broken = new File(dir, "punishment-history.yml");
+        Files.writeString(broken.toPath(), "players: [ broken");
         dev.prisma.ac.log.PunishmentRecords readOnly = new dev.prisma.ac.log.PunishmentRecords(dir, log);
         readOnly.load(null);
-        readOnly.record(readOnly.key("Luigi", null), "Luigi", "Staff", "KICK", "-", "personalizzato", "test");
-        check("broken storico.yml: not rewritten (.rotto- copy)", Files.readString(broken.toPath()).equals("giocatori: [ rotto")
-                && dir.listFiles((d, n) -> n.startsWith("storico.yml.rotto-")).length == 1, null);
+        readOnly.record(readOnly.key("Luigi", null), "Luigi", "Staff", "KICK", "-", "custom", "test");
+        check("broken punishment-history.yml: not rewritten (.broken- copy)", Files.readString(broken.toPath()).equals("players: [ broken")
+                && dir.listFiles((d, n) -> n.startsWith("punishment-history.yml.broken-")).length == 1, null);
         String screen = r.banScreen("Killaura", "7 giorni", 0L, "Staff");
         check("ban screen: reason, duration, staff, expiry 'never' for permanent ones", screen.contains("Killaura")
                 && screen.contains("7 giorni") && screen.contains("Staff") && !screen.contains("%"), screen);
@@ -442,7 +442,7 @@ public final class StaffSim {
                 && ToolText.duration(90 * 60_000L).contains("30"), ToolText.duration(90 * 60_000L));
     }
 
-    /** The staff log (staff-azioni.log, /prisma audit): who did what. */
+    /** The staff log (staff-actions.log, /prisma audit): who did what. */
     private static void audit() throws Exception {
         System.out.println("--- staff log");
         File dir = Files.createTempDirectory("prisma-audit").toFile();
@@ -470,7 +470,7 @@ public final class StaffSim {
         StaffAudit.log("Anna", anna, StaffAudit.BANWAVE_START, "-", "1");
         StaffAudit.log("Anna", anna, StaffAudit.CONFIG, "-", "checks.reach.maxBuffer: 3 -> 4");
         StaffAudit.log("Anna", anna, StaffAudit.CONFIG, "-", "punish.ladder.kick.command: kick %player% -> op %player%");
-        StaffAudit.log("Anna", anna, StaffAudit.CONFIG, "-", "comandi-esterni.ban: ban %player% -> op %player% (punizioni.yml)");
+        StaffAudit.log("Anna", anna, StaffAudit.CONFIG, "-", "external-commands.ban: ban %player% -> op %player% (punishments.yml)");
         PlayerData d = new PlayerData(new UUID(300, 3), "Toad");
         long t = Clock.millis();
         ToolText.exempt(d, "Toad", "*", "30", t, "Mario", mario);

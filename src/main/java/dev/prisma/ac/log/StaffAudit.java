@@ -38,10 +38,10 @@ import java.util.logging.Logger;
  * owner needs one place that says who banned, unbanned, exempted, appointed or changed a setting, and when.
  *
  * <h3>File</h3>
- * {@code staff-azioni.log} in the plugin folder, one tab-separated line per action: date, who, action, target,
+ * {@code staff-actions.log} in the plugin folder, one tab-separated line per action: date, who, action, target,
  * detail, UUID of who. It opens with a text editor; {@code /prisma audit} reads it filtered. Nothing in game deletes
  * it: only {@code keepDays} trims it, at startup. It never holds addresses or secrets: the callers pass names, and
- * configuration values go through the same masking as {@code modifiche-config.log}.
+ * configuration values go through the same masking as {@code config-changes.log}.
  *
  * <h3>Who calls it</h3>
  * Both platforms install one instance ({@link #install}); the hooks call the static {@link #log}, which does nothing
@@ -56,7 +56,7 @@ import java.util.logging.Logger;
  */
 public final class StaffAudit {
 
-    public static final String FILE = "staff-azioni.log";
+    public static final String FILE = DataFiles.STAFF_ACTIONS;
 
     // The action keys: written to the file as they are (stable, not translated), shown translated.
     public static final String BAN = "ban";
@@ -167,7 +167,7 @@ public final class StaffAudit {
     private volatile long lastSummary = System.currentTimeMillis();
 
     public StaffAudit(File dataFolder, Logger logger) {
-        this.file = new File(dataFolder, FILE);
+        this.file = DataFiles.pick(dataFolder, FILE);
         this.logger = logger;
     }
 
@@ -356,11 +356,13 @@ public final class StaffAudit {
                 return detail.startsWith(CheckGate.ALL + " ");
             case CONFIG: {
                 // a command the console runs: punishment ladder steps, per-check punishments, and the external
-                // ban plugin's commands of punizioni.yml (comandi-esterni.*, the switch included)
+                // ban plugin's commands of punishments.yml (external-commands.*, the switch included; comandi-esterni.*
+                // in the lines of older builds)
                 int colon = detail.indexOf(':');
                 String path = (colon < 0 ? detail : detail.substring(0, colon)).toLowerCase(Locale.ROOT);
                 String last = path.substring(path.lastIndexOf('.') + 1);
-                return last.contains("command") || path.startsWith("comandi-esterni.");
+                return last.contains("command") || path.startsWith("external-commands.")
+                        || path.startsWith("comandi-esterni.");
             }
             default:
                 return false;
@@ -625,7 +627,7 @@ public final class StaffAudit {
     }
 
     /**
-     * A configuration value for the detail column, as {@code modifiche-config.log} writes it: secrets (webhooks,
+     * A configuration value for the detail column, as {@code config-changes.log} writes it: secrets (webhooks,
      * tokens, passwords) hidden, long text cut.
      */
     public static String shown(String path, String value) {

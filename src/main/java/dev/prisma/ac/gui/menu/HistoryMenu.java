@@ -67,6 +67,7 @@ public final class HistoryMenu extends Menu {
         switch (type) {
             case "BAN": return "IRON_AXE";
             case "KICK": return "LEATHER_BOOTS";
+            case "WARNING":
             case "AVVISO": return "PAPER";
             case "UNBAN": return "MILK_BUCKET";
             default: return "BOOK";
@@ -77,6 +78,7 @@ public final class HistoryMenu extends Menu {
         switch (type) {
             case "BAN": return "&cBan";
             case "KICK": return dev.prisma.ac.gui.Lang.t("&6Espulsione", "&6Kick");
+            case "WARNING":
             case "AVVISO": return dev.prisma.ac.gui.Lang.t("&eAvviso", "&eWarning");
             case "UNBAN": return dev.prisma.ac.gui.Lang.t("&aSban", "&aUnban");
             default: return type;

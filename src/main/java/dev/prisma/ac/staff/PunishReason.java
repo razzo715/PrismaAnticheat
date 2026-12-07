@@ -16,7 +16,7 @@ public final class PunishReason {
     public enum Type {
         BAN("Ban", "Ban", "&c"),
         KICK("Espulsione", "Kick", "&6"),
-        AVVISO("Avviso", "Warning", "&e");
+        WARNING("Avviso", "Warning", "&e");
 
         /** The Italian name; {@link #label()} gives the one in the plugin language. */
         public final String label;
@@ -38,11 +38,12 @@ public final class PunishReason {
             return values()[(ordinal() + 1) % values().length];
         }
 
+        /** Also the names of older builds and files: AVVISO (and WARN) is a warning. */
         public static Type parse(String raw) {
             if (raw != null) {
                 String text = raw.trim().toUpperCase(Locale.ROOT);
-                if (text.equals("WARN") || text.equals("WARNING")) {
-                    return AVVISO;
+                if (text.equals("WARN") || text.equals("AVVISO")) {
+                    return WARNING;
                 }
                 for (Type type : values()) {
                     if (type.name().equals(text)) {
@@ -52,6 +53,44 @@ public final class PunishReason {
             }
             return BAN;
         }
+    }
+
+    /**
+     * The default reason ids that changed language: Italian in the files of older builds, which keep
+     * them, English in a new install. A lookup tries the exact id first, then its other name, so a reference to
+     * either finds the reason on both.
+     */
+    private static final String[][] ID_ALIASES = {
+            {"movimento", "movement"}, {"abuso", "bug-abuse"}, {"espulsione", "kick"}, {"avviso", "warning"}};
+
+    /** The other name of a default reason id (movimento <-> movement...), or null. */
+    public static String aliasOf(String id) {
+        if (id == null) {
+            return null;
+        }
+        String key = id.toLowerCase(Locale.ROOT);
+        for (String[] pair : ID_ALIASES) {
+            if (pair[0].equals(key)) {
+                return pair[1];
+            }
+            if (pair[1].equals(key)) {
+                return pair[0];
+            }
+        }
+        return null;
+    }
+
+    /** A reason by id: the exact id first, its other name (see {@link #aliasOf}) only when it is missing. */
+    public static PunishReason find(java.util.Map<String, PunishReason> byId, String id) {
+        if (id == null) {
+            return null;
+        }
+        PunishReason exact = byId.get(id.toLowerCase(Locale.ROOT));
+        if (exact != null) {
+            return exact;
+        }
+        String alias = aliasOf(id);
+        return alias == null ? null : byId.get(alias);
     }
 
     private final String id;

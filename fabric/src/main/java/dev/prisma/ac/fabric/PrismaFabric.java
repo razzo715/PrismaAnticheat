@@ -88,13 +88,17 @@ public final class PrismaFabric implements DedicatedServerModInitializer {
             logger.warning("Cannot create " + dataFolder);
         }
         saveDefault("config.yml");
-        saveDefault("punizioni.yml");
         platform = new FabricPlatform(this, logger);
         staff = new StaffRoster(dataFolder, logger);
         staff.load();
         Perms.staff = staff;
         Platform.set(platform);
         reload();
+        // after reload() (the log lines in the configured language), before any service reads its data file
+        dev.prisma.ac.log.DataFiles.migrate(dataFolder, logger);
+        if (!dev.prisma.ac.log.DataFiles.pick(dataFolder, dev.prisma.ac.log.DataFiles.PUNISHMENTS).exists()) {
+            saveDefault(dev.prisma.ac.log.DataFiles.PUNISHMENTS); // not when the old file is still there
+        }
         recorder = new dev.prisma.ac.record.RecorderService(dataFolder);
         // the starting model in the jar, only when the server has no model.yml: a retrained one is never replaced
         dev.prisma.ac.ml.AimModel.installDefault(dataFolder, logger);
@@ -106,7 +110,8 @@ public final class PrismaFabric implements DedicatedServerModInitializer {
         configureLogs();
         flagLog.start();
         audit.start();
-        flagStats = new dev.prisma.ac.log.FlagStats(new File(new File(dataFolder, "flags"), "falsi-positivi.log"));
+        flagStats = new dev.prisma.ac.log.FlagStats(dev.prisma.ac.log.DataFiles.pick(
+                new File(dataFolder, dev.prisma.ac.log.DataFiles.FLAGS), dev.prisma.ac.log.DataFiles.FALSE_POSITIVES));
         flagStats.load(System.currentTimeMillis());
         sampler = new FabricSampler(this);
         punish = new FabricPunish(this);
@@ -155,7 +160,7 @@ public final class PrismaFabric implements DedicatedServerModInitializer {
         settings.load(config);
         configureLogs();
         if (punish != null) {
-            punish.load(); // punizioni.yml and storico.yml, edited by hand
+            punish.load(); // punishments.yml and punishment-history.yml, edited by hand
         }
         Floodgate.locator = () -> FabricLoader.getInstance().isModLoaded("floodgate")
                 ? PrismaFabric.class.getClassLoader() : null;

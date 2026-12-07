@@ -125,7 +125,7 @@ final class GuiCheckMenu extends GuiMenu {
                 Lang.t("&7Solo alert&8: non conta per le punizioni.", "&7Alerts only&8: never counts for punishments."),
                 Lang.t("&6Manuale&8: conta; alla soglia decide lo staff.", "&6Manual&8: counts; at the threshold staff decide."),
                 Lang.t("&cAutomatica&8: conta; alla soglia punisce da solo", "&cAutomatic&8: counts; punishes by itself at"),
-                Lang.t("&8  (punizioni.yml).", "&8  the threshold (punizioni.yml)."),
+                Lang.t("&8  (punishments.yml).", "&8  the threshold (punishments.yml)."),
                 "",
                 Lang.t("&eClick: cambia", "&eClick: change")), click -> {
             int next = (mode + (click.isRight() ? 2 : 1)) % 3;

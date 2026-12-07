@@ -1,0 +1,133 @@
+# =====================================================
+#  PrismaAC - staff punishments
+#
+#  You do NOT need to edit this file by hand: everything can be changed in game
+#  with /prisma settings -> Reasons / Punishments. The file stays for backups.
+#
+#  COMMANDS
+#    /punish <player>                    menu with the reasons below
+#    /punish <player> <reason>           applies a reason (asks for confirmation)
+#    /pban <player> <duration> [reason]  free-form ban: 7d, 12h, 30m, 2w, perm
+#    /punban <player>                    removes the ban
+#    /pkick <player> [reason]            kick
+#
+#  DURATIONS AND REPEAT OFFENCES
+#    durations: "7d, 30d, perm" = 7 days the first time, 30 the second,
+#    forever from the third on. Offences are counted in the history
+#    (punishment-history.yml) for that reason. A single entry = always
+#    that duration.
+#    Units: m minutes, h hours, d days, w weeks, mo months (30 days).
+#
+#  type: BAN, KICK or WARNING (message to the player + history).
+#  icon: the name of a Minecraft item (DIAMOND_SWORD, FEATHER...).
+# =====================================================
+
+reasons:
+  killaura:
+    name: "Killaura / Aimbot"
+    type: BAN
+    durations: "30d, perm"
+    reason: "Use of killaura or aimbot"
+    icon: DIAMOND_SWORD
+  reach:
+    name: "Reach / Hitbox"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Modified reach or hitboxes"
+    icon: IRON_SWORD
+  autoclicker:
+    name: "Autoclicker"
+    type: BAN
+    durations: "7d, 30d, perm"
+    reason: "Use of an autoclicker"
+    icon: STONE_BUTTON
+  antiknockback:
+    name: "Antiknockback"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Use of antiknockback"
+    icon: SLIME_BALL
+  autototem:
+    name: "AutoTotem"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Use of autototem"
+    icon: TOTEM_OF_UNDYING
+  crystal:
+    name: "AutoCrystal / AutoAnchor"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Use of auto crystal or auto anchor"
+    icon: END_CRYSTAL
+  movement:
+    name: "Fly / Speed / Movement"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Modified movement (fly, speed)"
+    icon: FEATHER
+  scaffold:
+    name: "Scaffold / Nuker"
+    type: BAN
+    durations: "14d, 30d, perm"
+    reason: "Scaffold or nuker"
+    icon: SCAFFOLDING
+  xray:
+    name: "X-ray"
+    type: BAN
+    durations: "7d, 30d, perm"
+    reason: "X-ray"
+    icon: DIAMOND_ORE
+  bot:
+    name: "Baritone / bot"
+    type: BAN
+    durations: "7d, 30d, perm"
+    reason: "Automated bot (Baritone)"
+    icon: COMPASS
+  client:
+    name: "Cheat client"
+    type: BAN
+    durations: "30d, perm"
+    reason: "Cheat client (found by the client check)"
+    icon: ENDER_EYE
+  bug-abuse:
+    name: "Bug abuse"
+    type: BAN
+    durations: "3d, 7d, 30d"
+    reason: "Bug abuse"
+    icon: COMMAND_BLOCK
+  kick:
+    name: "Kick"
+    type: KICK
+    durations: ""
+    reason: "Suspicious behavior"
+    icon: LEATHER_BOOTS
+  warning:
+    name: "Warning"
+    type: WARNING
+    durations: ""
+    reason: "Suspicious behavior: you are being watched by the staff"
+    icon: PAPER
+
+# Messages. %player% player, %reason% reason, %duration% duration,
+# %expires% expiry, %staff% who punished. "|" = new line.
+messages:
+  ban-screen: "&c&lYou have been banned|&7Reason: &f%reason%|&7Duration: &f%duration%|&7Expires: &f%expires%|&7Staff: &f%staff%"
+  kick-screen: "&6&lYou have been kicked|&7Reason: &f%reason%"
+  warning: "&c&lSTAFF WARNING: &f%reason%"
+  # Line added at the bottom of the ban screen (empty = nothing).
+  appeal: "&7Appeal: &bask on our Discord"
+  staff: "&8[&bPrisma&8] &f%player% &7punished by &f%staff%&7: &c%type% &f%reason% &8(%duration%)"
+  public: "&c%player% &7has been removed from the server for &f%reason%"
+
+# Chat announcement to everyone when someone is banned or kicked.
+public-broadcast: false
+
+# If you already use a ban plugin (LiteBans, EssentialsX, AdvancedBan...) you can
+# have PrismaAC run ITS commands instead of the Bukkit ban list.
+# %player% %reason% %duration% (short form: 7d, 12h, perm)
+external-commands:
+  enabled: false
+  ban: "ban %player% %reason%"
+  tempban: "tempban %player% %duration% %reason%"
+  kick: "kick %player% %reason%"
+  unban: "pardon %player%"

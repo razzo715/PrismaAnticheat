@@ -22,16 +22,24 @@ public final class BanwaveQueue {
 
     /** What to do at the wave. */
     public enum Kind {
-        /** a reason from punizioni.yml (duration according to repeat offenses) */
-        MOTIVO,
+        /** a reason from punishments.yml (duration according to repeat offenses) */
+        REASON,
         /** ban with fixed text and duration */
         BAN,
         /** a command (a ladder step with another ban plugin) */
-        COMANDO;
+        COMMAND;
 
+        /** Also the names of older builds (MOTIVO, COMANDO): an unknown kind would turn into a plain ban. */
         static Kind parse(String raw) {
+            String text = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
+            if (text.equals("MOTIVO")) {
+                return REASON;
+            }
+            if (text.equals("COMANDO")) {
+                return COMMAND;
+            }
             try {
-                return raw == null ? BAN : valueOf(raw.toUpperCase(Locale.ROOT));
+                return valueOf(text);
             } catch (IllegalArgumentException error) {
                 return BAN;
             }
@@ -69,7 +77,7 @@ public final class BanwaveQueue {
          */
         public static Entry reason(UUID uuid, String name, String reasonId, String text, long duration,
                                    String source, long now) {
-            return new Entry(uuid, name, Kind.MOTIVO, reasonId, text, duration, "", source, now);
+            return new Entry(uuid, name, Kind.REASON, reasonId, text, duration, "", source, now);
         }
 
         public static Entry ban(UUID uuid, String name, String text, long duration, String source, long now) {
@@ -77,7 +85,7 @@ public final class BanwaveQueue {
         }
 
         public static Entry command(UUID uuid, String name, String command, String source, long now) {
-            return new Entry(uuid, name, Kind.COMANDO, "", "", 0L, command, source, now);
+            return new Entry(uuid, name, Kind.COMMAND, "", "", 0L, command, source, now);
         }
 
         public UUID uuid() {
@@ -180,36 +188,36 @@ public final class BanwaveQueue {
     }
 
     // ------------------------------------------------------------------
-    // File (banwave.yml, section "coda")
+    // File (banwave.yml, section "queue")
     // ------------------------------------------------------------------
 
     public void save(YamlConfiguration yml) {
-        yml.set("coda", null);
+        yml.set("queue", null);
         for (Entry e : entries.values()) {
-            String base = "coda." + e.uuid();
-            yml.set(base + ".nome", e.name());
-            yml.set(base + ".tipo", e.kind().name());
+            String base = "queue." + e.uuid();
+            yml.set(base + ".name", e.name());
+            yml.set(base + ".kind", e.kind().name());
             if (!e.reasonId().isEmpty()) {
-                yml.set(base + ".motivo", e.reasonId());
+                yml.set(base + ".reasonId", e.reasonId());
             }
             if (!e.text().isEmpty()) {
-                yml.set(base + ".testo", e.text());
+                yml.set(base + ".text", e.text());
             }
             if (e.duration() > 0L) {
-                yml.set(base + ".durata", e.duration());
+                yml.set(base + ".duration", e.duration());
             }
             if (!e.command().isEmpty()) {
-                yml.set(base + ".comando", e.command());
+                yml.set(base + ".command", e.command());
             }
-            yml.set(base + ".da", e.source());
-            yml.set(base + ".quando", e.added());
+            yml.set(base + ".by", e.source());
+            yml.set(base + ".when", e.added());
         }
     }
 
     /** Unreadable entries (wrong UUID, missing name) are skipped. */
     public static BanwaveQueue load(ConfigurationSection root) {
         BanwaveQueue queue = new BanwaveQueue();
-        ConfigurationSection section = root == null ? null : root.getConfigurationSection("coda");
+        ConfigurationSection section = root == null ? null : root.getConfigurationSection("queue");
         if (section == null) {
             return queue;
         }
@@ -224,9 +232,9 @@ public final class BanwaveQueue {
             } catch (IllegalArgumentException error) {
                 continue;
             }
-            queue.add(new Entry(uuid, s.getString("nome"), Kind.parse(s.getString("tipo")),
-                    s.getString("motivo"), s.getString("testo"), s.getLong("durata", 0L),
-                    s.getString("comando"), s.getString("da"), s.getLong("quando", 0L)));
+            queue.add(new Entry(uuid, s.getString("name"), Kind.parse(s.getString("kind")),
+                    s.getString("reasonId"), s.getString("text"), s.getLong("duration", 0L),
+                    s.getString("command"), s.getString("by"), s.getLong("when", 0L)));
         }
         return queue;
     }

@@ -31,8 +31,8 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * The staff's punishments without a platform: the preset reasons, messages and options of {@code punizioni.yml},
- * the per-player history of {@code storico.yml} (repeat offences, "why am I banned") and the line in
+ * The staff's punishments without a platform: the preset reasons, messages and options of {@code punishments.yml},
+ * the per-player history of {@code punishment-history.yml} (repeat offences, "why am I banned") and the line in
  * {@code punishments.log}. Same files and same layout as the Bukkit plugin's staff/StaffPunishments, so a server
  * that moves between Paper and Fabric keeps them. The platform bans, kicks and sends the messages.
  *
@@ -55,12 +55,12 @@ public final class PunishmentRecords {
     private Map<String, Object> defaults = new LinkedHashMap<>();
     private Map<String, Object> history = new LinkedHashMap<>();
     private final Map<String, PunishReason> reasons = new LinkedHashMap<>();
-    /** storico.yml could not be read: it is not rewritten, otherwise every entry would be lost. */
+    /** The history file could not be read: it is not rewritten, otherwise every entry would be lost. */
     private boolean historyReadOnly;
 
     public PunishmentRecords(File folder, Logger logger) {
-        this.reasonsFile = new File(folder, "punizioni.yml");
-        this.historyFile = new File(folder, "storico.yml");
+        this.reasonsFile = DataFiles.pick(folder, DataFiles.PUNISHMENTS);
+        this.historyFile = DataFiles.pick(folder, DataFiles.PUNISHMENT_HISTORY);
         this.logFile = new File(folder, "punishments.log");
         this.logger = logger;
     }
@@ -69,7 +69,7 @@ public final class PunishmentRecords {
     // Files
     // ------------------------------------------------------------------
 
-    /** Reads punizioni.yml and storico.yml; {@code jarDefaults}: the default punizioni.yml, for missing keys. */
+    /** Reads the reasons and the history; {@code jarDefaults}: the default punishments.yml, for missing keys. */
     public void load(InputStream jarDefaults) {
         if (jarDefaults != null) {
             try (Reader in = new InputStreamReader(jarDefaults, StandardCharsets.UTF_8)) {
@@ -78,12 +78,12 @@ public final class PunishmentRecords {
                 defaults = new LinkedHashMap<>();
             }
         }
-        Map<String, Object> loaded = reasonsFile.isFile() ? read(reasonsFile) : null;
+        Map<String, Object> loaded = reasonsFile.isFile() ? read(reasonsFile, DataFiles.Kind.REASONS) : null;
         options = loaded != null ? loaded : new LinkedHashMap<>(defaults);
         reasons.clear();
-        Map<String, Object> section = asMap(get(options, "motivi"));
+        Map<String, Object> section = asMap(get(options, "reasons"));
         if (section.isEmpty()) {
-            section = asMap(get(defaults, "motivi"));
+            section = asMap(get(defaults, "reasons"));
         }
         for (Map.Entry<String, Object> e : section.entrySet()) {
             Map<String, Object> r = asMap(e.getValue());
@@ -91,18 +91,18 @@ public final class PunishmentRecords {
                 continue;
             }
             String id = e.getKey();
-            PunishReason reason = new PunishReason(id.toLowerCase(Locale.ROOT), text(r, "nome", id),
-                    PunishReason.Type.parse(text(r, "tipo", "BAN")), text(r, "durate", text(r, "durata", "")),
-                    text(r, "motivo", text(r, "nome", id)), text(r, "icona", "PAPER"));
+            PunishReason reason = new PunishReason(id.toLowerCase(Locale.ROOT), text(r, "name", id),
+                    PunishReason.Type.parse(text(r, "type", "BAN")), text(r, "durations", ""),
+                    text(r, "reason", text(r, "name", id)), text(r, "icon", "PAPER"));
             if (reason.hasInvalidDurations()) {
-                logger.warning(Lang.t("punizioni.yml: il motivo '", "punizioni.yml: the reason '") + id
+                logger.warning(reasonsFile.getName() + Lang.t(": il motivo '", ": the reason '") + id
                         + Lang.t("' ha durate non valide: uso 7d, 30d, perm finche' non le correggi.",
                         "' has invalid durations: using 7d, 30d, perm until you fix them."));
             }
             reasons.put(reason.getId(), reason);
         }
         if (historyFile.isFile()) {
-            Map<String, Object> h = read(historyFile);
+            Map<String, Object> h = read(historyFile, DataFiles.Kind.HISTORY);
             historyReadOnly = h == null;
             history = h == null ? new LinkedHashMap<>() : h;
         } else {
@@ -111,13 +111,19 @@ public final class PunishmentRecords {
         }
     }
 
-    /** A YAML file as a map; null (and a copy of the file) if it is broken, so that it is not rewritten. */
-    private Map<String, Object> read(File source) {
+    /**
+     * A YAML file as a map, the keys of older builds under their new names; null (and a copy of the file) if it is
+     * broken, so that it is not rewritten.
+     */
+    private Map<String, Object> read(File source, DataFiles.Kind kind) {
         try (Reader in = Files.newBufferedReader(source.toPath(), StandardCharsets.UTF_8)) {
             Object root = yaml().load(in);
+            if (root instanceof Map<?, ?> map) {
+                DataFiles.upgrade(kind, map);
+            }
             return root == null ? new LinkedHashMap<>() : asMap(root);
         } catch (Exception error) {
-            File copy = new File(source.getParentFile(), source.getName() + ".rotto-" + System.currentTimeMillis());
+            File copy = new File(source.getParentFile(), source.getName() + DataFiles.BROKEN + System.currentTimeMillis());
             try {
                 Files.copy(source.toPath(), copy.toPath());
             } catch (IOException ignored) {
@@ -132,14 +138,14 @@ public final class PunishmentRecords {
 
     private void saveHistory() {
         if (historyReadOnly) {
-            logger.warning(Lang.t("storico.yml non salvato: al caricamento era rotto (vedi sopra).",
-                    "storico.yml not saved: it was broken when loaded (see above)."));
+            logger.warning(historyFile.getName() + Lang.t(" non salvato: al caricamento era rotto (vedi sopra).",
+                    " not saved: it was broken when loaded (see above)."));
             return;
         }
         try (Writer out = Files.newBufferedWriter(historyFile.toPath(), StandardCharsets.UTF_8)) {
             yaml().dump(history, out);
         } catch (IOException error) {
-            logger.warning(Lang.t("Non riesco a salvare storico.yml: ", "Cannot save storico.yml: ") + error.getMessage());
+            logger.warning(Lang.t("Non riesco a salvare ", "Cannot save ") + historyFile.getName() + ": " + error.getMessage());
         }
     }
 
@@ -159,31 +165,32 @@ public final class PunishmentRecords {
         return Collections.unmodifiableCollection(reasons.values());
     }
 
+    /** The exact id first, then its other name ({@link PunishReason#aliasOf}). */
     public PunishReason reason(String id) {
-        return id == null ? null : reasons.get(id.toLowerCase(Locale.ROOT));
+        return PunishReason.find(reasons, id);
     }
 
-    /** A text of the {@code messaggi} section (the default file's when the server's one is from an older version). */
+    /** A text of the {@code messages} section (the default file's when the server's one is from an older version). */
     public String message(String key) {
-        Object value = get(options, "messaggi." + key);
+        Object value = get(options, "messages." + key);
         if (value == null) {
-            value = get(defaults, "messaggi." + key);
+            value = get(defaults, "messages." + key);
         }
         return value == null ? "" : String.valueOf(value);
     }
 
     public boolean isPublicBroadcast() {
-        return bool("annuncio-pubblico");
+        return bool("public-broadcast");
     }
 
     public boolean isExternalCommands() {
-        return bool("comandi-esterni.attivi");
+        return bool("external-commands.enabled");
     }
 
     public String externalCommand(String key) {
-        Object value = get(options, "comandi-esterni." + key);
+        Object value = get(options, "external-commands." + key);
         if (value == null) {
-            value = get(defaults, "comandi-esterni." + key);
+            value = get(defaults, "external-commands." + key);
         }
         return value == null ? "" : String.valueOf(value);
     }
@@ -198,12 +205,12 @@ public final class PunishmentRecords {
 
     /** The screen shown to whoever gets banned (with {@code &} colors, {@code |} = new line, as in the file). */
     public String banScreen(String reason, String duration, long expiresAt, String staff) {
-        String text = message("schermata-ban")
+        String text = message("ban-screen")
                 .replace("%reason%", reason)
                 .replace("%duration%", duration)
                 .replace("%expires%", expiresAt > 0L ? Durations.date(expiresAt) : Lang.t("mai", "never"))
                 .replace("%staff%", staff);
-        String appeal = message("ricorso");
+        String appeal = message("appeal");
         if (!appeal.isBlank()) {
             text = text + "||" + appeal;
         }
@@ -223,16 +230,16 @@ public final class PunishmentRecords {
     public String key(String name, UUID online) {
         if (online != null) {
             remember(name, online);
-            set(history, "_nomi." + nameKey(name), online.toString());
+            set(history, "_names." + nameKey(name), online.toString());
             return online.toString();
         }
-        Object known = get(history, "_nomi." + nameKey(name));
-        return known != null ? String.valueOf(known) : "nome-" + nameKey(name);
+        Object known = get(history, "_names." + nameKey(name));
+        return known != null ? String.valueOf(known) : DataFiles.ORPHAN + nameKey(name);
     }
 
     /** The UUID of a name if the history knows it; null otherwise. Never asks Mojang. */
     public UUID knownUuid(String name) {
-        Object known = get(history, "_nomi." + nameKey(name));
+        Object known = get(history, "_names." + nameKey(name));
         if (known == null) {
             return null;
         }
@@ -247,38 +254,38 @@ public final class PunishmentRecords {
     public void remember(String name, UUID uuid) {
         String nameKey = nameKey(name);
         String id = uuid.toString();
-        Object current = get(history, "_nomi." + nameKey);
+        Object current = get(history, "_names." + nameKey);
         if (id.equals(current)) {
             return;
         }
-        boolean hasOwn = get(history, "giocatori." + id) != null;
-        boolean hasOrphan = get(history, "giocatori.nome-" + nameKey) != null;
+        boolean hasOwn = get(history, "players." + id) != null;
+        boolean hasOrphan = get(history, "players." + DataFiles.ORPHAN + nameKey) != null;
         if (current == null && !hasOwn && !hasOrphan) {
             return; // never punished and the name is free: nothing to remember
         }
-        set(history, "_nomi." + nameKey, id);
-        List<Object> pending = asList(get(history, "giocatori.nome-" + nameKey + ".voci"));
+        set(history, "_names." + nameKey, id);
+        List<Object> pending = asList(get(history, "players." + DataFiles.ORPHAN + nameKey + ".entries"));
         if (!pending.isEmpty()) {
-            List<Object> merged = new ArrayList<>(asList(get(history, "giocatori." + id + ".voci")));
+            List<Object> merged = new ArrayList<>(asList(get(history, "players." + id + ".entries")));
             merged.addAll(pending);
-            set(history, "giocatori." + id + ".voci", merged);
-            asMap(history.get("giocatori")).remove("nome-" + nameKey);
+            set(history, "players." + id + ".entries", merged);
+            asMap(history.get("players")).remove(DataFiles.ORPHAN + nameKey);
         }
         if (hasOwn || hasOrphan) {
-            set(history, "giocatori." + id + ".nome", name);
+            set(history, "players." + id + ".name", name);
         }
         saveHistory();
     }
 
     public List<Entry> history(String key) {
         List<Entry> list = new ArrayList<>();
-        for (Object item : asList(get(history, "giocatori." + key + ".voci"))) {
+        for (Object item : asList(get(history, "players." + key + ".entries"))) {
             Map<String, Object> map = asMap(item);
-            Object when = map.get("quando");
+            Object when = map.get("when");
             list.add(new Entry(when instanceof Number n ? n.longValue() : 0L, String.valueOf(map.get("staff")),
-                    String.valueOf(map.get("tipo")), String.valueOf(map.get("durata")),
-                    String.valueOf(map.get("motivoId")), String.valueOf(map.get("motivo")),
-                    Boolean.TRUE.equals(map.get("annullato"))));
+                    String.valueOf(map.get("type")), String.valueOf(map.get("duration")),
+                    String.valueOf(map.get("reasonId")), String.valueOf(map.get("reason")),
+                    Boolean.TRUE.equals(map.get("revoked"))));
         }
         return list;
     }
@@ -302,22 +309,22 @@ public final class PunishmentRecords {
     /**
      * Writes a punishment in the history and in punishments.log.
      *
-     * @param type BAN, KICK, AVVISO or UNBAN
+     * @param type BAN, KICK, WARNING or UNBAN
      */
     public void record(String key, String name, String staff, String type, String duration, String reasonId,
                        String reason) {
-        String path = "giocatori." + key;
-        List<Object> list = new ArrayList<>(asList(get(history, path + ".voci")));
+        String path = "players." + key;
+        List<Object> list = new ArrayList<>(asList(get(history, path + ".entries")));
         Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("quando", System.currentTimeMillis());
+        entry.put("when", System.currentTimeMillis());
         entry.put("staff", staff);
-        entry.put("tipo", type);
-        entry.put("durata", duration);
-        entry.put("motivoId", reasonId == null ? "personalizzato" : reasonId);
-        entry.put("motivo", reason);
+        entry.put("type", type);
+        entry.put("duration", duration);
+        entry.put("reasonId", reasonId == null ? DataFiles.CUSTOM_REASON : reasonId);
+        entry.put("reason", reason);
         list.add(entry);
-        set(history, path + ".nome", name);
-        set(history, path + ".voci", list);
+        set(history, path + ".name", name);
+        set(history, path + ".entries", list);
         saveHistory();
         appendLog(LocalDateTime.now().format(STAMP) + " | " + name + " | " + type + " " + duration + " | " + reason
                 + " | staff=" + staff);
@@ -325,13 +332,13 @@ public final class PunishmentRecords {
 
     /** A lifted ban no longer counts for repeat offences: if it was a mistake the next one is not "30 days". */
     public void revokeLastBan(String key) {
-        String path = "giocatori." + key + ".voci";
+        String path = "players." + key + ".entries";
         List<Object> list = new ArrayList<>(asList(get(history, path)));
         for (int i = list.size() - 1; i >= 0; i--) {
             Map<String, Object> map = asMap(list.get(i));
-            if ("BAN".equals(String.valueOf(map.get("tipo"))) && !Boolean.TRUE.equals(map.get("annullato"))) {
+            if ("BAN".equals(String.valueOf(map.get("type"))) && !Boolean.TRUE.equals(map.get("revoked"))) {
                 Map<String, Object> copy = new LinkedHashMap<>(map);
-                copy.put("annullato", true);
+                copy.put("revoked", true);
                 list.set(i, copy);
                 set(history, path, list);
                 saveHistory();

@@ -46,7 +46,7 @@ public final class BanwaveSim {
 
         // saving and reloading
         YamlConfiguration yml = new YamlConfiguration();
-        yml.set("prossima", now + 3_600_000L);
+        yml.set("next", now + 3_600_000L);
         q.save(yml);
         String text = yml.saveToString();
         YamlConfiguration back = new YamlConfiguration();
@@ -60,18 +60,18 @@ public final class BanwaveSim {
                 && l.duration() == 7L * 86_400_000L && l.text().equals("Reach") && l.source().equals("staff: Toad")
                 && l.added() == now + 1, l == null ? null : l.duration());
         BanwaveQueue.Entry p = r.get(peach);
-        expect("reloaded: command intact", p != null && p.kind() == BanwaveQueue.Kind.COMANDO
+        expect("reloaded: command intact", p != null && p.kind() == BanwaveQueue.Kind.COMMAND
                 && p.command().equals("litebans:ban %player% 30d Fly"), p == null ? null : p.command());
         BanwaveQueue.Entry m = r.get(mario);
         expect("reloaded: reason intact (with fallback text and duration)", m != null
-                && m.kind() == BanwaveQueue.Kind.MOTIVO && m.reasonId().equals("killaura")
+                && m.kind() == BanwaveQueue.Kind.REASON && m.reasonId().equals("killaura")
                 && m.text().equals("Uso di killaura") && m.duration() == 30L * 86_400_000L, null);
-        expect("time of the wave saved", back.getLong("prossima") == now + 3_600_000L, back.getLong("prossima"));
+        expect("time of the wave saved", back.getLong("next") == now + 3_600_000L, back.getLong("next"));
 
         // file edited by hand: broken entries skipped, the others remain
         YamlConfiguration hand = new YamlConfiguration();
-        hand.loadFromString(text + "  non-un-uuid:\n    nome: Bowser\n    tipo: BAN\n"
-                + "  " + UUID.randomUUID() + ":\n    tipo: BAN\n");
+        hand.loadFromString(text + "  non-un-uuid:\n    name: Bowser\n    kind: BAN\n"
+                + "  " + UUID.randomUUID() + ":\n    kind: BAN\n");
         BanwaveQueue h = BanwaveQueue.load(hand);
         expect("broken entries (wrong UUID, no name) skipped", h.size() == 3, h.size());
         expect("empty queue from an empty file", BanwaveQueue.load(new YamlConfiguration()).isEmpty(), null);

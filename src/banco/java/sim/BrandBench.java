@@ -24,7 +24,7 @@ import java.util.function.BiConsumer;
  * 0.12.1: client brands and channels, and the nine-key modcheck per sign (inside bancoUnita).
  *
  * <h3>The sequences</h3>
- * Each file in {@code src/banco/canali} is one join: the log lines ({@code canali.log}, or
+ * Each file in {@code src/banco/canali} is one join: the log lines ({@code channels.log}, or
  * {@code /prisma canali <player>}) and a header with what is not in the packets and the expected verdict:
  * <pre>
  *   # client: Fabric + Fabric API
@@ -134,9 +134,9 @@ public final class BrandBench {
         expect.accept("modcheck: automatic action off by default, safeguard at 3 players/hour, reason client",
                 config.getInt("checks.modcheck.action", -1) == 0 && config.getInt("checks.modcheck.actionMaxPerHour") == 3
                         && "client".equals(config.getString("checks.modcheck.punishReason")));
-        YamlConfiguration reasons = YamlConfiguration.loadConfiguration(new File("src/main/resources/punizioni.yml"));
+        YamlConfiguration reasons = YamlConfiguration.loadConfiguration(new File("src/main/resources/punishments.yml"));
         expect.accept("modcheck: reason 'client' in the punishments (ban 30d, then permanent)",
-                "BAN".equals(reasons.getString("motivi.client.tipo")) && "30d, perm".equals(reasons.getString("motivi.client.durate")));
+                "BAN".equals(reasons.getString("reasons.client.type")) && "30d, perm".equals(reasons.getString("reasons.client.durations")));
         dev.prisma.ac.modcheck.ModCheckService.ActionGuard guard = new dev.prisma.ac.modcheck.ModCheckService.ActionGuard();
         long t0 = 1_000_000L;
         boolean three = guard.allows("Meteor Client", new java.util.UUID(1, 1), t0, 3)

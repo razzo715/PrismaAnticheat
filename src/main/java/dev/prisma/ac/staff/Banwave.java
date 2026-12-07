@@ -1,6 +1,7 @@
 package dev.prisma.ac.staff;
 
 import dev.prisma.ac.PrismaPlugin;
+import dev.prisma.ac.log.DataFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -62,7 +63,7 @@ public final class Banwave implements CommandExecutor, TabCompleter {
 
     public Banwave(PrismaPlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "banwave.yml");
+        this.file = new File(plugin.getDataFolder(), DataFiles.BANWAVE);
     }
 
     // ------------------------------------------------------------------
@@ -126,12 +127,12 @@ public final class Banwave implements CommandExecutor, TabCompleter {
             keep(previous);
             return;
         }
-        YamlConfiguration loaded = new YamlConfiguration();
+        YamlConfiguration loaded;
         try {
-            loaded.load(file);
+            loaded = DataYaml.load(file, DataFiles.Kind.WAVE);
         } catch (Exception error) {
             readOnly = true;
-            File copy = new File(file.getParentFile(), "banwave.yml.rotto-" + System.currentTimeMillis());
+            File copy = new File(file.getParentFile(), file.getName() + DataFiles.BROKEN + System.currentTimeMillis());
             try {
                 java.nio.file.Files.copy(file.toPath(), copy.toPath());
             } catch (IOException ignored) {
@@ -145,9 +146,9 @@ public final class Banwave implements CommandExecutor, TabCompleter {
         }
         yml = loaded;
         queue = BanwaveQueue.load(yml);
-        nextRun = yml.getLong("prossima", 0L);
-        savedEvery = yml.getInt("ogni", -1);
-        savedEnabled = yml.getBoolean("accesa", false);
+        nextRun = yml.getLong("next", 0L);
+        savedEvery = yml.getInt("everyMinutes", -1);
+        savedEnabled = yml.getBoolean("enabled", false);
         keep(previous);
     }
 
@@ -167,9 +168,9 @@ public final class Banwave implements CommandExecutor, TabCompleter {
             return;
         }
         queue.save(yml);
-        yml.set("prossima", nextRun);
-        yml.set("ogni", everyMinutes);
-        yml.set("accesa", enabled);
+        yml.set("next", nextRun);
+        yml.set("everyMinutes", everyMinutes);
+        yml.set("enabled", enabled);
         savedEvery = everyMinutes;
         savedEnabled = enabled;
         try {
@@ -345,7 +346,7 @@ public final class Banwave implements CommandExecutor, TabCompleter {
             return;
         }
         boolean covers = duration <= 0L
-                || (entry.kind() != BanwaveQueue.Kind.COMANDO && entry.duration() > 0L && duration >= entry.duration());
+                || (entry.kind() != BanwaveQueue.Kind.COMMAND && entry.duration() > 0L && duration >= entry.duration());
         if (!covers) {
             notifyStaff(Text.PREFIX + "&6[Banwave] &f" + entry.name() + dev.prisma.ac.gui.Lang.t(" &7resta in coda: il ban appena dato (", " &7stays in the queue: the ban just given (")
                     + Text.formatDuration(duration) + dev.prisma.ac.gui.Lang.t(") e' piu' corto di quello in coda (", ") is shorter than the queued one (") + describe(entry) + ").");
@@ -395,12 +396,12 @@ public final class Banwave implements CommandExecutor, TabCompleter {
     /** What happens to them at the wave, in short. */
     public String describe(BanwaveQueue.Entry entry) {
         switch (entry.kind()) {
-            case MOTIVO: {
+            case REASON: {
                 PunishReason reason = plugin.getStaff().getPunishments().getReason(entry.reasonId());
                 return (reason != null ? reason.getName() : entry.reasonId())
                         + " (" + Text.formatDuration(entry.duration()) + ")";
             }
-            case COMANDO:
+            case COMMAND:
                 return "/" + entry.command().replaceFirst("^/", "");
             case BAN:
             default:
@@ -508,7 +509,7 @@ public final class Banwave implements CommandExecutor, TabCompleter {
 
     private String apply(StaffPunishments staff, BanwaveQueue.Entry entry, String name) {
         switch (entry.kind()) {
-            case MOTIVO: {
+            case REASON: {
                 PunishReason reason = staff.getReason(entry.reasonId());
                 if (reason != null && reason.getType() == PunishReason.Type.BAN) {
                     return staff.apply(name, reason, "Banwave");
@@ -520,7 +521,7 @@ public final class Banwave implements CommandExecutor, TabCompleter {
                 return staff.ban(name, entry.text().isEmpty() ? "Cheating" : entry.text(), entry.duration(),
                         "Banwave", entry.reasonId().isEmpty() ? "banwave" : entry.reasonId());
             }
-            case COMANDO: {
+            case COMMAND: {
                 // 0.12.1 (security): a name like "@a" does not get into a console command
                 String line = dev.prisma.ac.util.ConsoleCommands.withPlayer(entry.command(), name, plugin.getLogger(), "banwave");
                 if (line == null) {

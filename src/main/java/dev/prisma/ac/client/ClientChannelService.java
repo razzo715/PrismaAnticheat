@@ -8,6 +8,7 @@ import com.github.retrooper.packetevents.wrapper.configuration.client.WrapperCon
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPluginMessage;
 import dev.prisma.ac.PrismaPlugin;
 import dev.prisma.ac.data.PlayerData;
+import dev.prisma.ac.log.DataFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -42,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 0.12.1: client brands and channels, from observation to rules.
  *
  * <ol>
- *   <li><b>Observe</b> ({@code mode: osserva}, the default): for every join, {@code canali.log} records the
+ *   <li><b>Observe</b> ({@code mode: osserva}, the default): for every join, {@code channels.log} records the
  *       brand, the registered channels and the sequence of custom packets (configuration and play phase), and the
  *       combinations are counted ({@code /prisma canali}). The rules run anyway, but only write "avrebbe
  *       segnalato" (would have flagged): after a week you know what the server's clients really send, and you
@@ -102,8 +103,8 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     public ClientChannelService(PrismaPlugin plugin) {
         super(PacketListenerPriority.MONITOR);
         this.plugin = plugin;
-        this.logFile = new File(plugin.getDataFolder(), "canali.log");
-        this.statsFile = new File(plugin.getDataFolder(), "canali-statistiche.txt");
+        this.logFile = new File(plugin.getDataFolder(), DataFiles.CHANNELS_LOG);
+        this.statsFile = DataFiles.pick(plugin.getDataFolder(), DataFiles.CHANNEL_STATS);
     }
 
     public void load(FileConfiguration config) {
@@ -355,7 +356,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
             ruleCounts.forEach((k, v) -> sb.append("&f").append(k).append(" &7").append(v).append("  "));
             out.add(sb.toString().trim());
         }
-        out.add(dev.prisma.ac.gui.Lang.t("&8Dettaglio di un giocatore: /prisma canali <giocatore>; tutto in canali.log", "&8Details for one player: /prisma channels <player>; everything in canali.log"));
+        out.add(dev.prisma.ac.gui.Lang.t("&8Dettaglio di un giocatore: /prisma canali <giocatore>; tutto in ", "&8Details for one player: /prisma channels <player>; everything in ") + DataFiles.CHANNELS_LOG);
         return out;
     }
 
@@ -458,7 +459,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
     }
 
     // =====================================================================
-    //  log (canali.log): never IP addresses
+    //  log (channels.log): never IP addresses
     // =====================================================================
 
     private void writeSession(Player player, ChannelSession s, SpoofRules.Context ctx, List<SpoofRules.Finding> found) {
@@ -494,13 +495,13 @@ public final class ClientChannelService extends PacketListenerAbstract implement
                 try {
                     Files.createDirectories(logFile.getParentFile().toPath());
                     if (logFile.isFile() && logFile.length() > LOG_MAX_BYTES) {
-                        Files.move(logFile.toPath(), new File(logFile.getParentFile(), "canali.log.1").toPath(),
+                        Files.move(logFile.toPath(), new File(logFile.getParentFile(), DataFiles.CHANNELS_LOG + ".1").toPath(),
                                 StandardCopyOption.REPLACE_EXISTING);
                     }
                     Files.write(logFile.toPath(), lines, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                             StandardOpenOption.APPEND);
                 } catch (IOException broken) {
-                    plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("[canali] non riesco a scrivere canali.log: ", "[canali] cannot write canali.log: ") + broken);
+                    plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("[canali] non riesco a scrivere ", "[canali] cannot write ") + DataFiles.CHANNELS_LOG + ": " + broken);
                 }
             }
         });

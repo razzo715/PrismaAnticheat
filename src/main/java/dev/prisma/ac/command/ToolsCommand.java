@@ -314,7 +314,7 @@ public final class ToolsCommand {
             }
         }
         send(sender, dev.prisma.ac.gui.Lang.t("&8Pochi voti = nessun consiglio (stats.minVotes: ", "&8Few votes = no advice (stats.minVotes: ") + minVotes() + dev.prisma.ac.gui.Lang.t("). Dettaglio dei falsi: ", "). False positive details: ")
-                + "flags/verdetti.log");
+                + "flags/verdicts.log");
     }
 
     private void sendAdvice(CommandSender sender, dev.prisma.ac.log.Tuning.Advice a, String check) {

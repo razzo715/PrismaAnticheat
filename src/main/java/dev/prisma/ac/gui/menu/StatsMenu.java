@@ -126,7 +126,7 @@ public final class StatsMenu extends Menu {
                 "",
                 dev.prisma.ac.gui.Lang.t("&7Sugli alert, &a[V] &7giusto e &c[F] &7falso positivo:", "&7On alerts, &a[V] &7correct and &c[F] &7false positive:"),
                 dev.prisma.ac.gui.Lang.t("&7la precisione finisce qui, i consigli sulle", "&7the precision ends up here, the advice on"),
-                dev.prisma.ac.gui.Lang.t("&7soglie in /prisma taratura (flags/verdetti.log).", "&7thresholds in /prisma tuning (flags/verdetti.log)."),
+                dev.prisma.ac.gui.Lang.t("&7soglie in /prisma taratura (flags/verdicts.log).", "&7thresholds in /prisma tuning (flags/verdicts.log)."),
                 dev.prisma.ac.gui.Lang.t("&8Soglia: stats.warnPercent nel config.", "&8Threshold: stats.warnPercent in the config.")));
         pager(52, page, pages, p -> {
             page = p;

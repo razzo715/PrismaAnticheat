@@ -6,6 +6,7 @@ import dev.prisma.ac.check.Check;
 import dev.prisma.ac.data.PlayerData;
 import dev.prisma.ac.listener.PacketLimiter;
 import dev.prisma.ac.listener.ZoneService;
+import dev.prisma.ac.log.DataFiles;
 import dev.prisma.ac.log.FlagLog;
 import dev.prisma.ac.log.FlagStats;
 import dev.prisma.ac.log.ReplayService;
@@ -63,7 +64,7 @@ public final class StaffTools implements Listener {
             }
         });
         dev.prisma.ac.log.StaffAudit.install(audit);
-        this.stats = new FlagStats(new File(new File(folder, "flags"), "falsi-positivi.log"));
+        this.stats = new FlagStats(DataFiles.pick(new File(folder, DataFiles.FLAGS), DataFiles.FALSE_POSITIVES));
         this.replays = new ReplayService(plugin, folder);
         this.zones = new ZoneService(plugin);
         this.limiter = new PacketLimiter(plugin);

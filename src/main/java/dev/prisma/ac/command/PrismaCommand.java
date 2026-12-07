@@ -324,7 +324,7 @@ public final class PrismaCommand implements CommandExecutor, TabCompleter {
                 }
                 if (args[1].equalsIgnoreCase("reset") || args[1].equalsIgnoreCase("azzera")) {
                     channels.resetStats();
-                    send(sender, dev.prisma.ac.gui.Lang.t("&7Statistiche di brand e canali azzerate (canali.log resta).", "&7Brand and channel statistics reset (canali.log is kept)."));
+                    send(sender, dev.prisma.ac.gui.Lang.t("&7Statistiche di brand e canali azzerate (channels.log resta).", "&7Brand and channel statistics reset (channels.log is kept)."));
                     return true;
                 }
                 PlayerData data = findData(args[1]);

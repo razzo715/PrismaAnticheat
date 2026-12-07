@@ -30,7 +30,7 @@ import java.util.UUID;
  * <h3>0.12.1: true / false</h3>
  * On alerts the staff votes: {@code [V]} the alert was right, {@code [F]} it was
  * a false positive ({@code /prisma vero}, {@code /prisma fp}). The votes stay
- * on file ({@code flags/verdetti.log}; the old {@code falsi-positivi.log}
+ * on file ({@code flags/verdicts.log}; the old {@code false-positives.log}
  * count as "false") and give the PRECISION of every check: out of how many judged
  * alerts, how many were right. Also split by signal (the word before
  * the colon in the detail: "C:", "flight:"), so you can see which part of
@@ -107,11 +107,11 @@ public final class FlagStats {
 
     /**
      * @param fpFile the old false positives file (null = in memory only, for the bench); the new votes
-     *               go into {@code verdetti.log} next to it
+     *               go into {@code verdicts.log} next to it
      */
     public FlagStats(File fpFile) {
         this.fpFile = fpFile;
-        this.votesFile = fpFile == null ? null : new File(fpFile.getParentFile(), "verdetti.log");
+        this.votesFile = fpFile == null ? null : DataFiles.pick(fpFile.getParentFile(), DataFiles.VERDICTS);
     }
 
     /** At startup: reads the votes already given (old false positives included). */

@@ -172,6 +172,8 @@ public final class PrismaPlugin extends JavaPlugin {
         migrateConfig();
         dev.prisma.ac.platform.Platform.set(new dev.prisma.ac.compat.BukkitPlatform(this));
         dev.prisma.ac.compat.BukkitPlatform.loadSettings(settings, getConfig());
+        // before any service reads its data file (the staff module saves the default punishments.yml)
+        dev.prisma.ac.log.DataFiles.migrate(getDataFolder(), getLogger());
         this.recorder = new RecorderService(getDataFolder());
         // the starting model in the jar, only when the server has no model.yml: a retrained one is never replaced
         AimModel.installDefault(getDataFolder(), getLogger());

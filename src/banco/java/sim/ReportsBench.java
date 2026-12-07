@@ -49,18 +49,23 @@ public final class ReportsBench {
         long old = now - 40L * 86_400_000L;
         UUID anna = new UUID(31, 31);
         UUID luigi = new UUID(32, 32);
-        // votes (6 fields), a report (7 fields, the fourth a name), the old false positives (5 fields)
+        // votes (6 fields), a report (7 fields, the fourth a name), the old false positives (5 fields), under their
+        // names and under those of older builds (a server whose files could not be moved)
         java.util.Map<String, byte[]> others = new java.util.LinkedHashMap<>();
-        others.put("verdetti.log", (now + "\tAnna\tLuigi\tspeed\tV\ttroppo veloce\n"
+        others.put(dev.prisma.ac.log.DataFiles.VERDICTS, (now + "\tAnna\tLuigi\tspeed\tV\ttroppo veloce\n"
                 + (now + 1) + "\tAnna\tLuigi\tfly\tF\tvolo\n").getBytes(StandardCharsets.UTF_8));
-        others.put("segnalazioni.log", (now + "\tAnna\t" + anna + "\tLuigi\t" + luigi + "\tcomando\tvola\n")
+        others.put(dev.prisma.ac.log.DataFiles.REPORTS, (now + "\tAnna\t" + anna + "\tLuigi\t" + luigi + "\tcomando\tvola\n")
                 .getBytes(StandardCharsets.UTF_8));
-        others.put("falsi-positivi.log", "1000\tVecchio\tMario\tspeed\tvecchio dettaglio\n"
+        others.put(dev.prisma.ac.log.DataFiles.FALSE_POSITIVES, "1000\tVecchio\tMario\tspeed\tvecchio dettaglio\n"
                 .getBytes(StandardCharsets.UTF_8));
+        others.put("verdetti.log", others.get(dev.prisma.ac.log.DataFiles.VERDICTS));
+        others.put("segnalazioni.log", others.get(dev.prisma.ac.log.DataFiles.REPORTS));
+        others.put("falsi-positivi.log", others.get(dev.prisma.ac.log.DataFiles.FALSE_POSITIVES));
         for (java.util.Map.Entry<String, byte[]> e : others.entrySet()) {
             Files.write(new File(flags, e.getKey()).toPath(), e.getValue());
         }
         // no vote for 40 days: the old cleanup deleted the file
+        new File(flags, dev.prisma.ac.log.DataFiles.FALSE_POSITIVES).setLastModified(old);
         new File(flags, "falsi-positivi.log").setLastModified(old);
         // a player's log with a line from 40 days ago, and one not written for 40 days
         String recent = now + "\treach\tCombat\t1.0\t40\tworld\trecente";
@@ -92,13 +97,13 @@ public final class ReportsBench {
 
     private static void votes(BiConsumer<String, Boolean> expect) throws Exception {
         File dir = Files.createTempDirectory("prisma-voti").toFile();
-        File legacy = new File(dir, "falsi-positivi.log");
+        File legacy = new File(dir, "false-positives.log");
         // a line from the old file (5 fields): counts as "false"
         Files.write(legacy.toPath(), "1000\tVecchio\tMario\tspeed\tvecchio dettaglio\n".getBytes(StandardCharsets.UTF_8));
         FlagStats s = new FlagStats(legacy);
         long now = 10_000_000_000L;
         s.load(now);
-        expect.accept("votes: the old falsi-positivi.log counts as false", s.falsePositives("speed") == 1);
+        expect.accept("votes: the old false-positives.log counts as false", s.falsePositives("speed") == 1);
         String v1 = s.markTrue("Anna", "Luigi", "speed", "troppo veloce", now);
         String twice = s.markTrue("Anna", "Luigi", "speed", null, now + 1000);
         expect.accept("votes: [V] only once (double click)", v1 != null && twice == null && s.truePositives("speed") == 1);
@@ -112,7 +117,7 @@ public final class ReportsBench {
         s.append(other);
         FlagStats reloaded = new FlagStats(legacy);
         reloaded.load(now + 10_000);
-        expect.accept("votes: the same after a restart (verdetti.log + old file) "
+        expect.accept("votes: the same after a restart (verdicts.log + old file) "
                         + reloaded.truePositives("speed") + "/" + reloaded.falsePositives("speed"),
                 reloaded.truePositives("speed") == 1 && reloaded.falsePositives("speed") == 2);
         FlagStats.Row row = null;

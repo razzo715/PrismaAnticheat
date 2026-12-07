@@ -94,7 +94,7 @@ processResources {
     }
     // the shared resources: default config, explanations, the aim network's weights, the starting aim model
     from('../src/main/resources') {
-        include 'config.yml', 'punizioni.yml', 'lang/**', 'ml/**', 'model.yml'
+        include 'config.yml', 'punishments.yml', 'lang/**', 'ml/**', 'model.yml'
     }
     from('..') {
         include 'LICENSE', 'NOTICE', 'THIRD-PARTY.md'

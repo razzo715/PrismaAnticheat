@@ -241,7 +241,7 @@ public final class MainMenu extends Menu {
         set(43, Items.of("TNT", "&cBanwave", waveLore), click -> new BanwaveMenu(plugin, viewer, this).open());
 
         set(51, Items.of("CLOCK", Lang.t("&bRicarica dal disco", "&bReload from disk"),
-                Lang.t("&7Rilegge config.yml, punizioni.yml,", "&7Reads config.yml, punizioni.yml,"),
+                Lang.t("&7Rilegge config.yml, punishments.yml,", "&7Reads config.yml, punishments.yml,"),
                 Lang.t("&7banwave.yml e il modello, se li hai", "&7banwave.yml and the model again, if you"),
                 Lang.t("&7modificati a mano.", "&7edited them by hand."),
                 "",
@@ -339,7 +339,7 @@ public final class MainMenu extends Menu {
                     ? " &8+" + (edit.changes().size() - 1) + dev.prisma.ac.gui.Lang.t(" altre", " more") : ""));
         }
         lore.add("");
-        lore.add(dev.prisma.ac.gui.Lang.t("&8Tutto in modifiche-config.log", "&8Full log in modifiche-config.log"));
+        lore.add(dev.prisma.ac.gui.Lang.t("&8Tutto in config-changes.log", "&8Full log in config-changes.log"));
         ConfigEditor.Edit mine = editor.lastEditOf(viewer.getUniqueId());
         if (mine != null) {
             lore.add("");

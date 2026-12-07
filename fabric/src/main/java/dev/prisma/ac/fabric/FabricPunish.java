@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.prisma.ac.gui.Lang;
+import dev.prisma.ac.log.DataFiles;
 import dev.prisma.ac.log.PunishmentRecords;
 import dev.prisma.ac.log.StaffAudit;
 import dev.prisma.ac.log.ToolText;
@@ -66,9 +67,9 @@ final class FabricPunish {
         this.records = new PunishmentRecords(mod.dataFolder(), mod.logger());
     }
 
-    /** Reads punizioni.yml and storico.yml (startup and /prisma reload). */
+    /** Reads punishments.yml and punishment-history.yml (startup and /prisma reload). */
     void load() {
-        try (InputStream defaults = PrismaFabric.class.getClassLoader().getResourceAsStream("punizioni.yml")) {
+        try (InputStream defaults = PrismaFabric.class.getClassLoader().getResourceAsStream(DataFiles.PUNISHMENTS)) {
             records.load(defaults);
         } catch (Exception broken) {
             records.load(null);
@@ -170,7 +171,7 @@ final class FabricPunish {
             } else {
                 // like vanilla /ban from the console (other mods and scripts use it this way)
                 ban(target, Lang.t("Bannato da un operatore", "Banned by an operator"), 0L, staff, staffId,
-                        "personalizzato", error -> result(source, error));
+                        DataFiles.CUSTOM_REASON, error -> result(source, error));
             }
             return 1;
         }
@@ -187,7 +188,7 @@ final class FabricPunish {
             }
             String reason = words.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(words, 1, words.length))
                     : "Cheating";
-            ban(target, reason, duration, staff, staffId, "personalizzato", error -> result(source, error));
+            ban(target, reason, duration, staff, staffId, DataFiles.CUSTOM_REASON, error -> result(source, error));
             return 1;
         }
         PunishReason reason = records.reason(words[0]);
@@ -200,7 +201,7 @@ final class FabricPunish {
                     + Lang.t("'. &7Scrivi un motivo suggerito: &f", "'. &7Write a suggested reason: &f") + reasonIds());
             return 0;
         }
-        ban(target, rest.trim(), 0L, staff, staffId, "personalizzato", error -> result(source, error));
+        ban(target, rest.trim(), 0L, staff, staffId, DataFiles.CUSTOM_REASON, error -> result(source, error));
         return 1;
     }
 
@@ -230,7 +231,7 @@ final class FabricPunish {
     private int kick(CommandContext<CommandSourceStack> ctx, String reason) {
         CommandSourceStack source = ctx.getSource();
         result(source, kick(StringArgumentType.getString(ctx, "player"), reason, staffName(source), staffId(source),
-                "personalizzato"));
+                DataFiles.CUSTOM_REASON));
         return 1;
     }
 
@@ -242,7 +243,7 @@ final class FabricPunish {
     void apply(String target, PunishReason reason, String staff, UUID staffId, Consumer<String> done) {
         switch (reason.getType()) {
             case KICK -> done.accept(kick(target, reason.getReason(), staff, staffId, reason.getId()));
-            case AVVISO -> done.accept(warn(target, reason.getReason(), staff, staffId, reason.getId()));
+            case WARNING -> done.accept(warn(target, reason.getReason(), staff, staffId, reason.getId()));
             default -> ban(target, reason.getReason(),
                     records.nextDuration(records.key(target, onlineId(target)), reason), staff, staffId,
                     reason.getId(), done);
@@ -355,7 +356,7 @@ final class FabricPunish {
             }
         } else {
             mod.freeze().markRemoved(online);
-            online.connection.disconnect(FabricPlatform.text(records.message("schermata-kick")
+            online.connection.disconnect(FabricPlatform.text(records.message("kick-screen")
                     .replace("%reason%", reason).replace("%staff%", staff).replace("|", "\n")));
         }
         markPunished(name);
@@ -372,14 +373,14 @@ final class FabricPunish {
             return target + Lang.t(" non e' online: l'avviso deve leggerlo.", " is not online: they have to read the warning.");
         }
         String name = online.getGameProfile().name();
-        online.sendSystemMessage(FabricPlatform.text(records.message("avviso").replace("%reason%", reason)
+        online.sendSystemMessage(FabricPlatform.text(records.message("warning").replace("%reason%", reason)
                 .replace("%staff%", staff)));
         online.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
         online.connection.send(new ClientboundSetTitleTextPacket(FabricPlatform.text(Lang.t("&c&lAVVISO", "&c&lWARNING"))));
         online.connection.send(new ClientboundSetSubtitleTextPacket(FabricPlatform.text("&f" + reason)));
-        records.record(records.key(name, online.getUUID()), name, staff, "AVVISO", "-", reasonId, reason);
+        records.record(records.key(name, online.getUUID()), name, staff, PunishReason.Type.WARNING.name(), "-", reasonId, reason);
         StaffAudit.log(staff, staffId, StaffAudit.WARN, name, reason);
-        notifyStaff(name, staff, PunishReason.Type.AVVISO, reason, "-");
+        notifyStaff(name, staff, PunishReason.Type.WARNING, reason, "-");
         return null;
     }
 
@@ -460,8 +461,8 @@ final class FabricPunish {
             return Lang.t("Server non pronto.", "Server not ready.");
         }
         if (command == null || command.isBlank()) {
-            return Lang.t("Nessun comando impostato per questa azione (punizioni.yml, comandi-esterni).",
-                    "No command set for this action (punizioni.yml, comandi-esterni).");
+            return Lang.t("Nessun comando impostato per questa azione (punishments.yml, external-commands).",
+                    "No command set for this action (punishments.yml, external-commands).");
         }
         if (dispatching) {
             return Lang.t("Il comando esterno richiama PrismaAC: usa il comando dell'altra mod.",
@@ -499,7 +500,7 @@ final class FabricPunish {
         notifyStaff(name, staff, type, reason, duration);
         MinecraftServer server = mod.server();
         if (server != null && records.isPublicBroadcast()) {
-            Component line = FabricPlatform.text(records.message("pubblico").replace("%player%", name)
+            Component line = FabricPlatform.text(records.message("public").replace("%player%", name)
                     .replace("%reason%", reason).replace("%duration%", duration));
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 player.sendSystemMessage(line);

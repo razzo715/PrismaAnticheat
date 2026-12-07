@@ -123,7 +123,7 @@ public final class PunishMenu extends Menu {
                     return;
                 }
                 chat().ask(viewer, dev.prisma.ac.gui.Lang.t("Motivo dell'espulsione di ", "Kick reason for ") + target, text ->
-                        done(staff.kick(target, text, by, "personalizzato")), this::open);
+                        done(staff.kick(target, text, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON)), this::open);
             });
         }
         if (canPunish) {
@@ -137,7 +137,7 @@ public final class PunishMenu extends Menu {
                     return;
                 }
                 chat().ask(viewer, dev.prisma.ac.gui.Lang.t("Testo dell'avviso per ", "Warning text for ") + target, text ->
-                        done(staff.warn(target, text, by, "personalizzato")), this::open);
+                        done(staff.warn(target, text, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON)), this::open);
             });
         }
 

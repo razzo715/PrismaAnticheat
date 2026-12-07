@@ -320,7 +320,7 @@ public final class PunishmentService {
                 return;
             }
             plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("Il gradino '", "Step '") + step.key + dev.prisma.ac.gui.Lang.t("' usa il motivo '", "' uses reason '") + step.reasonId
-                    + dev.prisma.ac.gui.Lang.t("' che non esiste in punizioni.yml: uso il comando/ban del gradino.", "' which does not exist in punizioni.yml: using the step's command/ban."));
+                    + dev.prisma.ac.gui.Lang.t("' che non esiste in punishments.yml: uso il comando/ban del gradino.", "' which does not exist in punishments.yml: using the step's command/ban."));
         }
 
         if (step.builtInBan && wave != null

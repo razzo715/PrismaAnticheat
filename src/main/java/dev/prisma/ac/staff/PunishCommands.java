@@ -58,7 +58,7 @@ public final class PunishCommands implements CommandExecutor, TabCompleter {
                         new PunishMenu(plugin, (Player) sender, null, target).open();
                     } else {
                         // like Minecraft's /ban (other plugins and scripts use it this way)
-                        result(sender, staff.ban(target, dev.prisma.ac.gui.Lang.t("Bannato da un operatore", "Banned by an operator"), 0L, by, "personalizzato"));
+                        result(sender, staff.ban(target, dev.prisma.ac.gui.Lang.t("Bannato da un operatore", "Banned by an operator"), 0L, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON));
                     }
                     return true;
                 }
@@ -75,7 +75,7 @@ public final class PunishCommands implements CommandExecutor, TabCompleter {
                     }
                     String reason = args.length > 2 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length))
                             : "Cheating";
-                    result(sender, staff.ban(target, reason, duration, by, "personalizzato"));
+                    result(sender, staff.ban(target, reason, duration, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON));
                     return true;
                 }
                 // Then a suggested reason: "/ban Mario killaura".
@@ -104,9 +104,9 @@ public final class PunishCommands implements CommandExecutor, TabCompleter {
                     new ConfirmMenu(plugin, (Player) sender, null, dev.prisma.ac.gui.Lang.t("Ban permanente a ", "Permanent ban for ") + target,
                             List.of(dev.prisma.ac.gui.Lang.t("&7Motivo: &f", "&7Reason: &f") + text,
                                     dev.prisma.ac.gui.Lang.t("&8Per una durata: /", "&8For a duration: /") + used + " " + target + " 7d " + text),
-                            () -> result(sender, staff.ban(target, text, 0L, by, "personalizzato"))).open();
+                            () -> result(sender, staff.ban(target, text, 0L, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON))).open();
                 } else {
-                    result(sender, staff.ban(target, text, 0L, by, "personalizzato"));
+                    result(sender, staff.ban(target, text, 0L, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON));
                 }
                 return true;
             }
@@ -127,7 +127,7 @@ public final class PunishCommands implements CommandExecutor, TabCompleter {
                 }
                 String reason = args.length > 1 ? String.join(" ", Arrays.copyOfRange(args, 1, args.length))
                         : dev.prisma.ac.gui.Lang.t("Comportamento sospetto", "Suspicious behavior");
-                result(sender, staff.kick(args[0], reason, by, "personalizzato"));
+                result(sender, staff.kick(args[0], reason, by, dev.prisma.ac.log.DataFiles.CUSTOM_REASON));
                 return true;
             }
 

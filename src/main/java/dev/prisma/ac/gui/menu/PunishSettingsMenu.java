@@ -122,23 +122,23 @@ public final class PunishSettingsMenu extends Menu {
                 dev.prisma.ac.gui.Lang.t("&7EssentialsX... (li scegli qui sotto).", "&7EssentialsX... (you choose them below)."))), click -> {
             staff.setExternalCommands(!external);
             dev.prisma.ac.staff.Audit.log(viewer, dev.prisma.ac.log.StaffAudit.CONFIG, "-",
-                    "comandi-esterni.attivi: " + external + " -> " + !external + " (punizioni.yml)");
+                    "external-commands.enabled: " + external + " -> " + !external + " (punishments.yml)");
             redraw();
         });
 
-        String appeal = staff.message("ricorso");
+        String appeal = staff.message("appeal");
         set(16, Items.of("OAK_SIGN", dev.prisma.ac.gui.Lang.t("&bRiga del ricorso", "&bAppeal line"),
                 dev.prisma.ac.gui.Lang.t("&7In fondo alla schermata di ban:", "&7At the bottom of the ban screen:"),
                 "&f" + (appeal.isBlank() ? dev.prisma.ac.gui.Lang.t("&8(vuota)", "&8(empty)") : appeal),
                 "",
                 dev.prisma.ac.gui.Lang.t("&eClick: scrivi   &eQ: svuota", "&eClick: write   &eQ: clear")), click -> {
             if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
-                staff.setMessage("ricorso", "");
+                staff.setMessage("appeal", "");
                 redraw();
                 return;
             }
             chat().ask(viewer, dev.prisma.ac.gui.Lang.t("Riga del ricorso (colori con &, es. &7Ricorso: &bdiscord.gg/xxx)", "Appeal line (colors with &, e.g. &7Appeal: &bdiscord.gg/xxx)"), text -> {
-                staff.setMessage("ricorso", text);
+                staff.setMessage("appeal", text);
                 open();
             }, this::open);
         });
@@ -210,8 +210,8 @@ public final class PunishSettingsMenu extends Menu {
                                 String before = staff.externalCommand(c[0]);
                                 staff.setExternalCommand(c[0], text.startsWith("/") ? text.substring(1) : text);
                                 dev.prisma.ac.staff.Audit.log(viewer, dev.prisma.ac.log.StaffAudit.CONFIG, "-",
-                                        "comandi-esterni." + c[0] + ": " + before + " -> " + staff.externalCommand(c[0])
-                                                + " (punizioni.yml)");
+                                        "external-commands." + c[0] + ": " + before + " -> " + staff.externalCommand(c[0])
+                                                + " (punishments.yml)");
                                 open();
                             }, this::open);
                 });

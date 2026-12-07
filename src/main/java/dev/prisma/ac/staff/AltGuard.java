@@ -1,6 +1,7 @@
 package dev.prisma.ac.staff;
 
 import dev.prisma.ac.PrismaPlugin;
+import dev.prisma.ac.log.DataFiles;
 import org.bukkit.BanEntry;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -91,7 +92,7 @@ public final class AltGuard implements Listener {
 
     public AltGuard(PrismaPlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "account-ip.yml");
+        this.file = new File(plugin.getDataFolder(), DataFiles.ALTS);
     }
 
     public void load(FileConfiguration config) {
@@ -124,14 +125,14 @@ public final class AltGuard implements Listener {
         YamlConfiguration yml = new YamlConfiguration();
         if (file.isFile()) {
             try {
-                yml.load(file);
+                yml = DataYaml.load(file, DataFiles.Kind.ALT_ACCOUNTS);
             } catch (IOException | InvalidConfigurationException error) {
                 readOnly = true;
                 plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("account-ip.yml illeggibile (", "account-ip.yml unreadable (") + error.getMessage()
                         + dev.prisma.ac.gui.Lang.t("): non verra' sovrascritto, gli account secondari si ricordano solo fino al riavvio.", "): it will not be overwritten, alt accounts are remembered only until the restart."));
             }
         }
-        salt = yml.getString("sale");
+        salt = yml.getString("salt");
         if (salt == null || salt.length() < 16) {
             byte[] bytes = new byte[24];
             new SecureRandom().nextBytes(bytes);
@@ -142,7 +143,7 @@ public final class AltGuard implements Listener {
             salt = sb.toString();
             dirty = true;
         }
-        ConfigurationSection ips = yml.getConfigurationSection("impronte");
+        ConfigurationSection ips = yml.getConfigurationSection("fingerprints");
         if (ips != null) {
             for (String hash : ips.getKeys(false)) {
                 ConfigurationSection accounts = ips.getConfigurationSection(hash);
@@ -151,8 +152,8 @@ public final class AltGuard implements Listener {
                 }
                 for (String id : accounts.getKeys(false)) {
                     try {
-                        put(hash, UUID.fromString(id), new Seen(accounts.getString(id + ".nome", "?"),
-                                accounts.getLong(id + ".visto")));
+                        put(hash, UUID.fromString(id), new Seen(accounts.getString(id + ".name", "?"),
+                                accounts.getLong(id + ".seen")));
                     } catch (IllegalArgumentException ignored) {
                         // corrupted entry
                     }
@@ -186,11 +187,11 @@ public final class AltGuard implements Listener {
                         dev.prisma.ac.gui.Lang.t("PrismaAC: account visti dallo stesso indirizzo (alts). NIENTE indirizzi in chiaro:", "PrismaAC: accounts seen from the same address (alts). NO addresses in clear text:"),
                         dev.prisma.ac.gui.Lang.t("solo impronte SHA-256 col sale qui sotto (pseudonimi: con questo file si puo' risalire", "only salted SHA-256 fingerprints below (pseudonyms: with this file someone could trace back"),
                         dev.prisma.ac.gui.Lang.t("a un indirizzo provando tutti gli indirizzi, quindi tienilo riservato).", "to an address by trying every address, so keep it private).")));
-                yml.set("sale", snapSalt);
+                yml.set("salt", snapSalt);
                 for (String[] r : rows) {
-                    String path = "impronte." + r[0] + "." + r[1];
-                    yml.set(path + ".nome", r[2]);
-                    yml.set(path + ".visto", Long.parseLong(r[3]));
+                    String path = "fingerprints." + r[0] + "." + r[1];
+                    yml.set(path + ".name", r[2]);
+                    yml.set(path + ".seen", Long.parseLong(r[3]));
                 }
                 File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
                 Files.write(tmp.toPath(), yml.saveToString().getBytes(StandardCharsets.UTF_8));

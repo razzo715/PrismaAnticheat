@@ -8,7 +8,7 @@ import net.minecraft.server.MinecraftServer;
 /**
  * Punishments on Fabric: with {@code punish.enabled}, when a player's punishable VL reaches {@code punish.vl-limit}
  * the console runs {@code punish.command} (%player% = the name), at most once per minute per player. Only the
- * checks marked {@code punishable: 1} count, as on Bukkit; the ladder of punizioni.yml is Bukkit-only for now.
+ * checks marked {@code punishable: 1} count, as on Bukkit; the ladder of config.yml is Bukkit-only for now.
  */
 final class Punishments {
 

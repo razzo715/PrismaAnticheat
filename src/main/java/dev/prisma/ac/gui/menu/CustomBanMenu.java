@@ -81,7 +81,7 @@ public final class CustomBanMenu extends Menu {
             String reason = text.trim().equals(".") || text.isBlank() ? "Cheating" : text.trim();
             new ConfirmMenu(plugin, viewer, this, what, List.of(dev.prisma.ac.gui.Lang.t("&7Motivo: &f", "&7Reason: &f") + reason), () -> {
                 String error = plugin.getStaff().getPunishments().ban(target, reason, duration, viewer.getName(),
-                        "personalizzato");
+                        dev.prisma.ac.log.DataFiles.CUSTOM_REASON);
                 if (error != null) {
                     viewer.sendMessage(Text.color(Text.PREFIX + "&c" + error));
                 }

@@ -1693,6 +1693,8 @@ public final class Units {
         BrandBench.run(Units::expect2);
         // ---------------- 0.12.1: true/false votes, reports ----------------
         ReportsBench.run(Units::expect2);
+        // ---------------- data files under their English names, reason ids of both ----------------
+        DataFilesBench.run(Units::expect2);
         // ---------------- 0.12.1: corrections after a flag (setback, blocks, hits) ----------------
         MitigationBench.run(Units::expect2);
 

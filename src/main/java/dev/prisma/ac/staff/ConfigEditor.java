@@ -3,6 +3,7 @@ package dev.prisma.ac.staff;
 import dev.prisma.ac.PrismaPlugin;
 import dev.prisma.ac.check.Check;
 import dev.prisma.ac.data.PlayerData;
+import dev.prisma.ac.log.DataFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -578,7 +579,7 @@ public final class ConfigEditor {
     //
     // With several admins, when a false positive shows up the first question is
     // "who touched what". Every write made by the GUI ends up in
-    // modifiche-config.log (time, staff, key, before -> after) and in the history
+    // config-changes.log (time, staff, key, before -> after) and in the history
     // shown in the main menu, from which everyone can undo their own.
     // ------------------------------------------------------------------
 
@@ -711,7 +712,7 @@ public final class ConfigEditor {
 
     /**
      * The staff log: one line per changed key, at most {@link dev.prisma.ac.log.StaffAudit#CONFIG_LINES} per click
-     * (a reset changes a whole check; every key stays in modifiche-config.log), but a command run by the console is
+     * (a reset changes a whole check; every key stays in config-changes.log), but a command run by the console is
      * always written. Writes by the plugin's own code (config upgrades) are not staff actions.
      */
     private void audit(Edit edit) {
@@ -736,8 +737,8 @@ public final class ConfigEditor {
         if (skipped > 0) {
             dev.prisma.ac.log.StaffAudit.log(edit.actor(), edit.actorId(), dev.prisma.ac.log.StaffAudit.CONFIG, "-",
                     dev.prisma.ac.gui.Lang.t("altre ", "") + skipped + dev.prisma.ac.gui.Lang.t(
-                            " chiavi cambiate nello stesso click (modifiche-config.log)",
-                            " more keys changed in the same click (modifiche-config.log)"));
+                            " chiavi cambiate nello stesso click (" + DataFiles.CONFIG_CHANGES + ")",
+                            " more keys changed in the same click (" + DataFiles.CONFIG_CHANGES + ")"));
         }
     }
 
@@ -749,7 +750,7 @@ public final class ConfigEditor {
                     .append(change.path()).append(": ").append(show(change.path(), change.before()))
                     .append(" -> ").append(show(change.path(), change.after())).append(System.lineSeparator());
         }
-        File file = new File(plugin.getDataFolder(), "modifiche-config.log");
+        File file = new File(plugin.getDataFolder(), DataFiles.CONFIG_CHANGES);
         String lines = text.toString();
         runAsync(() -> {
             synchronized (logLock) {
@@ -757,7 +758,7 @@ public final class ConfigEditor {
                     Files.write(file.toPath(), lines.getBytes(StandardCharsets.UTF_8),
                             StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 } catch (IOException error) {
-                    plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("Non riesco a scrivere modifiche-config.log: ", "Could not write modifiche-config.log: ") + error.getMessage());
+                    plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("Non riesco a scrivere ", "Could not write ") + file.getName() + ": " + error.getMessage());
                 }
             }
         });

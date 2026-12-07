@@ -30,7 +30,7 @@ import java.util.logging.Logger;
  * One file per player, {@code flags/<uuid>.log}, one tab-separated line per
  * flag: time, check, category, VL, ping, world, detail. This way a player's
  * history is read by opening a single file, even after months, and the
- * file can also be opened with a text editor. {@code flags/nomi.txt}
+ * file can also be opened with a text editor. {@code flags/names.txt}
  * maps names to UUIDs (someone who changes name stays the same).
  *
  * No database: no drivers to look for (Spigot, Paper and future versions
@@ -80,7 +80,7 @@ public final class FlagLog {
     private volatile int maxLinesPerPlayer = 20_000;
 
     public FlagLog(File dataFolder, Logger logger) {
-        this.folder = new File(dataFolder, "flags");
+        this.folder = new File(dataFolder, DataFiles.FLAGS);
         this.logger = logger;
     }
 
@@ -195,7 +195,7 @@ public final class FlagLog {
             names.append(n).append('\n');
         }
         if (names.length() > 0) {
-            append(new File(folder, "nomi.txt"), names.toString());
+            append(DataFiles.pick(folder, DataFiles.FLAG_NAMES), names.toString());
         }
     }
 
@@ -209,7 +209,7 @@ public final class FlagLog {
     }
 
     private void loadNames() {
-        File file = new File(folder, "nomi.txt");
+        File file = DataFiles.pick(folder, DataFiles.FLAG_NAMES);
         if (!file.exists()) {
             return;
         }
@@ -235,7 +235,7 @@ public final class FlagLog {
             names.forEach(byName::putIfAbsent);
             latest.forEach(nameOf::putIfAbsent);
         } catch (IOException error) {
-            logger.warning(dev.prisma.ac.gui.Lang.t("Registro dei flag: nomi.txt non letto: ", "Flag log: nomi.txt not read: ") + error.getMessage());
+            logger.warning(dev.prisma.ac.gui.Lang.t("Registro dei flag: ", "Flag log: ") + file.getName() + dev.prisma.ac.gui.Lang.t(" non letto: ", " not read: ") + error.getMessage());
         }
     }
 

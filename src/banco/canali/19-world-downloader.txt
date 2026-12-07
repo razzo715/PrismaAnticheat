@@ -1,5 +1,5 @@
 # client: Fabric with World Downloader (wdl: channels)
-# fonte: rebuilt, not captured: replace it with the real sequence (canali.log or /prisma canali <player>)
+# fonte: rebuilt, not captured: replace it with the real sequence (channels.log or /prisma canali <player>)
 # atteso: knownCheat
 config minecraft:brand fabric
 config c:register fabric:registry/sync

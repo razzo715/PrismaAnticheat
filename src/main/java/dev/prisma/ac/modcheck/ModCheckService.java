@@ -890,7 +890,7 @@ public final class ModCheckService implements Listener {
                     return;
                 }
                 error = reason != null ? punish.apply(player.getName(), reason, "PrismaAC")
-                        // reason "client" missing (punizioni.yml from an old version): 30 days
+                        // reason "client" missing (punishments.yml of an older build): 30 days
                         : punish.ban(player.getName(), dev.prisma.ac.gui.Lang.t("Client di cheat: ", "Cheat client: ") + what, 30L * 24 * 3_600_000L, "PrismaAC",
                         "client");
             }

@@ -52,7 +52,7 @@ public final class ReasonEditMenu extends Menu {
         set(11, Items.of(typeIcon(reason.getType()), dev.prisma.ac.gui.Lang.t("&bTipo", "&bType"),
                 (reason.getType() == PunishReason.Type.BAN ? "&a> " : "&8  ") + "Ban",
                 (reason.getType() == PunishReason.Type.KICK ? "&a> " : "&8  ") + dev.prisma.ac.gui.Lang.t("Espulsione", "Kick"),
-                (reason.getType() == PunishReason.Type.AVVISO ? "&a> " : "&8  ") + dev.prisma.ac.gui.Lang.t("Avviso", "Warning"),
+                (reason.getType() == PunishReason.Type.WARNING ? "&a> " : "&8  ") + dev.prisma.ac.gui.Lang.t("Avviso", "Warning"),
                 "",
                 dev.prisma.ac.gui.Lang.t("&eClick: cambia", "&eClick: change")), click -> {
             reason.setType(reason.getType().next());
@@ -129,7 +129,7 @@ public final class ReasonEditMenu extends Menu {
     static String typeIcon(PunishReason.Type type) {
         switch (type) {
             case KICK: return "LEATHER_BOOTS";
-            case AVVISO: return "PAPER";
+            case WARNING: return "PAPER";
             default: return "IRON_AXE";
         }
     }

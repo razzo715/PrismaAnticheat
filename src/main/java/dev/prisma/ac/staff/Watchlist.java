@@ -2,6 +2,7 @@ package dev.prisma.ac.staff;
 
 import dev.prisma.ac.PrismaPlugin;
 import dev.prisma.ac.data.PlayerData;
+import dev.prisma.ac.log.DataFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
@@ -33,15 +34,15 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <ul>
  *   <li>{@code /prisma watch <player> [reason]}, {@code /prisma unwatch <player>}, {@code /prisma
- *       watchlist}. The file is {@code sorvegliati.yml}: it survives restarts;</li>
+ *       watchlist}. The file is {@code watchlist.yml}: it survives restarts;</li>
  *   <li>when a watched player joins, the staff with alerts on is told (and Discord, if enabled);</li>
- *   <li>recording starts on its own ({@code /prisma record}, label "sorvegliato"), stopped and saved when
+ *   <li>recording starts on its own ({@code /prisma record}, label "watched"), stopped and saved when
  *       they leave or after {@code recordMinutes}; traces older than {@code recordKeepDays} are deleted;</li>
  *   <li>while they fight, the test bot starts on its own every {@code botEveryMinutes} (if the aurabot check is
  *       enabled and the server is not in silent mode);</li>
  *   <li>their alerts are prefixed with {@code [S]} in orange;</li>
  *   <li>someone the staff removes from the list does not get back in on their own (AltGuard): they stay among
- *       the "esclusi" (excluded) until someone puts them back by hand.</li>
+ *       the "dismissed" until someone puts them back by hand.</li>
  * </ul>
  */
 public final class Watchlist implements Listener {
@@ -71,7 +72,7 @@ public final class Watchlist implements Listener {
 
     public Watchlist(PrismaPlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "sorvegliati.yml");
+        this.file = DataFiles.pick(plugin.getDataFolder(), DataFiles.WATCHLIST);
     }
 
     /** The settings ({@code watchlist.*} in config.yml). */
@@ -91,23 +92,30 @@ public final class Watchlist implements Listener {
         if (!file.isFile()) {
             return;
         }
-        YamlConfiguration yml = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection root = yml.getConfigurationSection("sorvegliati");
+        YamlConfiguration yml;
+        try {
+            yml = DataYaml.load(file, DataFiles.Kind.WATCHED);
+        } catch (Exception error) {
+            // as YamlConfiguration.loadConfiguration: said in the log, read as empty
+            plugin.getLogger().severe(dev.prisma.ac.gui.Lang.t("Non riesco a leggere ", "Cannot read ") + file.getName() + ": " + error.getMessage());
+            yml = new YamlConfiguration();
+        }
+        ConfigurationSection root = yml.getConfigurationSection("watched");
         if (root != null) {
             for (String key : root.getKeys(false)) {
                 try {
                     UUID uuid = UUID.fromString(key);
                     ConfigurationSection s = root.getConfigurationSection(key);
                     if (s != null) {
-                        entries.put(uuid, new Entry(uuid, s.getString("nome", "?"), s.getString("da", "?"),
-                                s.getString("motivo", ""), s.getLong("dal", 0L)));
+                        entries.put(uuid, new Entry(uuid, s.getString("name", "?"), s.getString("by", "?"),
+                                s.getString("reason", ""), s.getLong("since", 0L)));
                     }
                 } catch (IllegalArgumentException ignored) {
                     // corrupted entry: skip it
                 }
             }
         }
-        for (String id : yml.getStringList("esclusi")) {
+        for (String id : yml.getStringList("dismissed")) {
             try {
                 dismissed.add(UUID.fromString(id));
             } catch (IllegalArgumentException ignored) {
@@ -119,23 +127,23 @@ public final class Watchlist implements Listener {
     private void save() {
         YamlConfiguration yml = new YamlConfiguration();
         yml.options().setHeader(List.of(dev.prisma.ac.gui.Lang.t("PrismaAC: lista sorvegliati (/prisma watch). Si puo' modificare a mano a server spento.", "PrismaAC: watched players list (/prisma watch). It can be edited by hand while the server is off."),
-                dev.prisma.ac.gui.Lang.t("esclusi: tolti dallo staff, la sorveglianza automatica (account secondari) non li rimette.", "esclusi: removed by staff, the automatic watch (alt accounts) does not add them back.")));
+                dev.prisma.ac.gui.Lang.t("dismissed: tolti dallo staff, la sorveglianza automatica (account secondari) non li rimette.", "dismissed: removed by staff, the automatic watch (alt accounts) does not add them back.")));
         for (Entry e : entries.values()) {
-            String path = "sorvegliati." + e.uuid();
-            yml.set(path + ".nome", e.name());
-            yml.set(path + ".da", e.by());
-            yml.set(path + ".motivo", e.reason());
-            yml.set(path + ".dal", e.since());
+            String path = "watched." + e.uuid();
+            yml.set(path + ".name", e.name());
+            yml.set(path + ".by", e.by());
+            yml.set(path + ".reason", e.reason());
+            yml.set(path + ".since", e.since());
         }
         List<String> out = new ArrayList<>();
         for (UUID uuid : dismissed) {
             out.add(uuid.toString());
         }
-        yml.set("esclusi", out);
+        yml.set("dismissed", out);
         try {
             yml.save(file);
         } catch (IOException error) {
-            plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("sorvegliati.yml non salvato: ", "sorvegliati.yml not saved: ") + error.getMessage());
+            plugin.getLogger().warning(file.getName() + dev.prisma.ac.gui.Lang.t(" non salvato: ", " not saved: ") + error.getMessage());
         }
     }
 
@@ -305,7 +313,7 @@ public final class Watchlist implements Listener {
         if (data == null || plugin.getRecorder().isRecording(player.getUniqueId())) {
             return;
         }
-        plugin.getRecorder().start(data, "sorvegliato");
+        plugin.getRecorder().start(data, DataFiles.WATCHED_LABEL);
         ourRecordings.put(player.getUniqueId(), System.currentTimeMillis());
     }
 
@@ -357,7 +365,9 @@ public final class Watchlist implements Listener {
     /** At startup, on another thread: the watched players' traces older than recordKeepDays. */
     private void deleteOldRecordings() {
         File folder = new File(plugin.getDataFolder(), "records");
-        File[] files = folder.listFiles((dir, n) -> n.startsWith("sorvegliato_") && n.endsWith(".csv"));
+        // the older builds' label too: those recordings keep their names
+        File[] files = folder.listFiles((dir, n) -> (n.startsWith(DataFiles.WATCHED_LABEL + "_")
+                || n.startsWith(DataFiles.OLD_WATCHED_LABEL + "_")) && n.endsWith(".csv"));
         if (files == null) {
             return;
         }

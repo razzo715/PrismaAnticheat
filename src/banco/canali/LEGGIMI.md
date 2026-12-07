@@ -6,7 +6,7 @@ verdict. `./gradlew bancoUnita` replays them all with the rules of the shipped `
 The sequences here are **rebuilt** from the known behaviour of the clients, not captured. As soon as you have real ones:
 
 1. join with the client to test (directly and behind the proxy, if you have one);
-2. copy that player's block from `plugins/PrismaAC/canali.log`, or the lines of
+2. copy that player's block from `plugins/PrismaAC/channels.log`, or the lines of
    `/prisma canali <player>` under "Sequenza" ("Sequence");
 3. save a file here, with the header (`# client:`, `# atteso:` and, when needed, `# modcheck:`,
    `# uuid: bedrock`, `# floodgate: si|no|assente`, `# severo: si`);

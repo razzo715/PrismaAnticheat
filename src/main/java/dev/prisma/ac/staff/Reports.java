@@ -1,6 +1,7 @@
 package dev.prisma.ac.staff;
 
 import dev.prisma.ac.PrismaPlugin;
+import dev.prisma.ac.log.DataFiles;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
@@ -45,7 +46,7 @@ import java.util.UUID;
  * </ol>
  * Limits against abuse: one report every {@code cooldownSeconds} per reporter, replay and Discord at
  * most every {@code targetMinutes} for the same reported player (all reports are counted). Everything in
- * {@code flags/segnalazioni.log}; never IP addresses.
+ * {@code flags/reports.log}; never IP addresses.
  */
 public final class Reports implements Listener, CommandExecutor, TabCompleter {
 
@@ -226,7 +227,7 @@ public final class Reports implements Listener, CommandExecutor, TabCompleter {
 
     public Reports(PrismaPlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(new File(plugin.getDataFolder(), "flags"), "segnalazioni.log");
+        this.file = DataFiles.pick(new File(plugin.getDataFolder(), DataFiles.FLAGS), DataFiles.REPORTS);
     }
 
     public void load(FileConfiguration config) {
@@ -404,7 +405,7 @@ public final class Reports implements Listener, CommandExecutor, TabCompleter {
             // whoever reports in bursts does not fill the list (recordings and bots are costly)
             actions.add(who + dev.prisma.ac.gui.Lang.t(" ha gia' fatto sorvegliare ", " has already had ") + maxPerReporter + dev.prisma.ac.gui.Lang.t(" giocatori oggi: non sorvegliato", " players watched today: not watched"));
         } else {
-            String refused = wl.add(name, "segnalazioni", why.length() > 120 ? why.substring(0, 120) : why);
+            String refused = wl.add(name, "reports", why.length() > 120 ? why.substring(0, 120) : why);
             if (refused == null) {
                 book.markWatch(reporterId, now);
                 actions.add(dev.prisma.ac.gui.Lang.t("sorvegliato: registrazione", "watched: recording") + (online != null ? dev.prisma.ac.gui.Lang.t(" partita", " started") : dev.prisma.ac.gui.Lang.t(" al prossimo ingresso", " on next join"))

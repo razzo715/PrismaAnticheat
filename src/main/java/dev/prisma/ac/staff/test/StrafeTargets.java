@@ -66,6 +66,8 @@ public final class StrafeTargets implements Listener {
 
     private final Plugin plugin;
     private final NamespacedKey key;
+    /** The tag of older builds: a target left in the world by one of them is still recognized and removed. */
+    private final NamespacedKey oldKey;
     private final Map<UUID, Target> targets = new HashMap<>();
     private BukkitTask task;
 
@@ -89,7 +91,8 @@ public final class StrafeTargets implements Listener {
 
     public StrafeTargets(Plugin plugin) {
         this.plugin = plugin;
-        this.key = new NamespacedKey(plugin, "bersaglio");
+        this.key = new NamespacedKey(plugin, "target");
+        this.oldKey = new NamespacedKey(plugin, "bersaglio");
     }
 
     public void enable() {
@@ -322,7 +325,8 @@ public final class StrafeTargets implements Listener {
     }
 
     private boolean tagged(Entity entity) {
-        return entity.getPersistentDataContainer().has(key, PersistentDataType.BYTE);
+        return entity.getPersistentDataContainer().has(key, PersistentDataType.BYTE)
+                || entity.getPersistentDataContainer().has(oldKey, PersistentDataType.BYTE);
     }
 
     private boolean tracked(Entity entity) {

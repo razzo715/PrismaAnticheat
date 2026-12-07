@@ -177,7 +177,7 @@ public final class StaffModule {
         Menu.closeAll();
     }
 
-    /** Like /prisma reload for the staff part: rereads punizioni.yml and the list of checks. */
+    /** Like /prisma reload for the staff part: rereads punishments.yml and the list of checks. */
     public void reload() {
         editor.load();
         punishments.load();
@@ -289,6 +289,7 @@ public final class StaffModule {
         return defaultReason(check.getName(), check.getCategory());
     }
 
+    /** The ids of a new install; on a server with the Italian ids of older builds {@link PunishReason#find} finds those. */
     public static String defaultReason(String name, String category) {
         switch (name) {
             case "autototem": return "autototem";
@@ -298,13 +299,13 @@ public final class StaffModule {
             case "scaffold": case "breaking": case "nuker": case "airplace": case "abortbreaking": return "scaffold";
             case "baritone": case "autofish": return "bot";
             case "autocrystal": case "autoanchor": return "crystal";
-            case "blink": case "pingspoof": case "fakelag": case "autorespawn": case "derp": case "vehicleonehit": return "abuso";
+            case "blink": case "pingspoof": case "fakelag": case "autorespawn": case "derp": case "vehicleonehit": return "bug-abuse";
             case "modcheck": return "client";
             default: break;
         }
         switch (category) {
             case "Aim": case "Combat": return "killaura";
-            case "Movement": return "movimento";
+            case "Movement": return "movement";
             case "World": case "Scaffold": return "scaffold";
             default: return "killaura";
         }

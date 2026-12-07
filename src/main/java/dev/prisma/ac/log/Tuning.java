@@ -18,7 +18,7 @@ import java.util.function.BiFunction;
  * </table>
  * If one signal of the check alone accounts for most of the false ones (at least 2), that is pointed out: it is the
  * one to look at first. maxBuffer is the threshold every check has; the finer ones (tolerances, signal weights)
- * are decided by whoever knows the check, by looking at the false ones in {@code flags/verdetti.log}.
+ * are decided by whoever knows the check, by looking at the false ones in {@code flags/verdicts.log}.
  */
 public final class Tuning {
 

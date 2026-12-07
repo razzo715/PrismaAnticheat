@@ -12,7 +12,7 @@ import java.util.Set;
  *
  * <h3>The sequence</h3>
  * Each packet becomes a line {@code <fase> <canale> <contenuto>}, the same one that ends up in
- * {@code canali.log} and that the bench reads ({@code src/banco/canali}):
+ * {@code channels.log} and that the bench reads ({@code src/banco/canali}):
  * <pre>
  *   config minecraft:brand fabric
  *   config minecraft:register fabric:registry/sync c:version
