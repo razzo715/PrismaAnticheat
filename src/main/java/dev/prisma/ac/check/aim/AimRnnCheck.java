@@ -17,7 +17,8 @@ import dev.prisma.ac.ml.rnn.RnnService;
  * <h3>How MX uses it, and the stricter settings</h3>
  * MX collects 150 rotations in the 3 seconds after a hit, passes the window
  * to the network and flags from 0.6 up. The defaults here do the same
- * (speedNorm 0, threshold 0.6, history 1, needed 1, standalone 1). Tested on
+ * (speedNorm 0, threshold 0.6, standalone 1), except that two windows in a row
+ * must be above it (history 2, needed 2): one unlucky window is not a flag. Tested on
  * simulated rotations, used this way the network mostly flags whoever turns
  * FAST: a human aiming 2-3 times faster exceeds the threshold in 44-49% of the
  * windows, more than many aimbots. Three settings make it stricter:
@@ -107,8 +108,8 @@ public final class AimRnnCheck extends Check {
         }
         double custom = setting("threshold", 0.6);
         double threshold = custom > 0.0 ? custom : model.getThreshold();
-        int keep = (int) Math.max(1, Math.min(history.length, setting("history", 1.0)));
-        int needed = (int) Math.max(1, Math.min(keep, setting("needed", 1.0)));
+        int keep = (int) Math.max(1, Math.min(history.length, setting("history", 2.0)));
+        int needed = (int) Math.max(1, Math.min(keep, setting("needed", 2.0)));
 
         history[historyNext] = probability;
         historyNext = (historyNext + 1) % history.length;

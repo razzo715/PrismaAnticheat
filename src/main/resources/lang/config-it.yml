@@ -736,8 +736,9 @@ checks:
   #   threshold  sopra questa una finestra e' sospetta; 0 = quella del
   #              modello (0.911)
   #   history / needed   segnala con 'needed' finestre sopra soglia sulle
-  #              ultime 'history' (1 su 1 = ogni finestra, come MX; 3 su 5 =
-  #              circa 40 s di combattimento)
+  #              ultime 'history' (1 su 1 = ogni finestra, come MX; 2 su 2 = due
+  #              finestre di fila, il valore di fabbrica; 3 su 5 = circa
+  #              40 s di combattimento)
   #   standalone 0 = secondo parere: segnala solo se un altro check
   #              di mira o d'aura ha segnalato negli ultimi corroborateMs.
   #              Contro chi strafa la rete da' agli umani gli stessi valori
@@ -751,8 +752,8 @@ checks:
     window: 150
     speedNorm: 0.0
     threshold: 0.6
-    history: 1
-    needed: 1
+    history: 2
+    needed: 2
     standalone: 1
     corroborateMs: 60000
     combatWindow: 3000.0

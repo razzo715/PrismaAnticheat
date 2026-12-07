@@ -737,8 +737,9 @@ checks:
   #              only a few percent do. 0 = no rescaling, like MX.
   #   threshold  above it a window is suspicious; 0 = the model's own (0.911)
   #   history / needed   flags with 'needed' windows above the threshold among
-  #              the last 'history' (1 out of 1 = every window, like MX; 3 out
-  #              of 5 = about 40 s of combat)
+  #              the last 'history' (1 out of 1 = every window, like MX; 2 out
+  #              of 2 = two windows in a row, the default; 3 out of 5 =
+  #              about 40 s of combat)
   #   standalone 0 = second opinion: it flags only if another aim
   #              or aura check has flagged within the last corroborateMs.
   #              Against strafing players the network gives humans the same
@@ -753,8 +754,8 @@ checks:
     window: 150
     speedNorm: 0.0
     threshold: 0.6
-    history: 1
-    needed: 1
+    history: 2
+    needed: 2
     standalone: 1
     corroborateMs: 60000
     combatWindow: 3000.0
