@@ -2058,6 +2058,7 @@ public final class Units {
         guiExplanations();
         timerFreezes();
         timerJoin();
+        timerJoinDeclared();
         timerDeficit();
         handNoClipTerrain();
         noClipJudgedBox();
@@ -4613,6 +4614,85 @@ public final class Units {
         }
     }
 
+    /**
+     * the join of a client that declares 774 (a 26.3 behind ViaFabricPlus, a real 1.21.11): before, the
+     * loading pause was only for the clients that declare 26.3. Legit joins with loads of 1, 3, 5 and 10 s, the first
+     * render right away or after 3 s, ping 0, 100 and 300, and with the window in the background (irregular frames
+     * of 100-400 ms from the join or from 6 s on, two clients and the server on one PC): no timer flag. A Timer from
+     * the join is caught as with a declared 26.3.
+     */
+    private static void timerJoinDeclared() {
+        int seeds = 5;
+        long[] loads = {1000, 3000, 5000, 10_000};
+        for (int behaviour : new int[]{PlayerData.PROTOCOL_26_3, 774}) {
+            String v = behaviour == PlayerData.PROTOCOL_26_3 ? "26.3 as 774" : "1.21.11";
+            for (long render : new long[]{16, 3000}) {
+                for (long rtt : new long[]{0, 100, 300}) {
+                    joinLegitLoads("join " + v + ", first render " + (render < 1000 ? "right away" : render / 1000
+                            + " s") + ", ping " + rtt, seeds, loads, j -> {
+                        j.protocol = behaviour;
+                        j.declared = 774;
+                        j.rttMs = rtt;
+                        j.firstRenderMs = render;
+                    });
+                }
+            }
+            for (long from : new long[]{0, 6000}) {
+                for (long rtt : new long[]{0, 100, 300}) {
+                    joinLegitLoads("join " + v + ", window in the background " + (from == 0 ? "from the join"
+                            : "from " + from / 1000 + " s") + ", ping " + rtt, seeds, loads, j -> {
+                        j.protocol = behaviour;
+                        j.declared = 774;
+                        j.rttMs = rtt;
+                        j.backgroundFromMs = from;
+                        j.backgroundFrameMs = new double[]{100, 400};
+                    });
+                }
+            }
+            joinCheat("Timer 1.1x from the join to 15 s (" + v + ")", 10, 15_000, j -> {
+                j.protocol = behaviour;
+                j.declared = 774;
+                j.rates = new double[][]{{0, 15000, 1.1}};
+            });
+            joinCheat("Timer 1.1x from the join to 15 s, with the GC pauses (" + v + ")", 10, 15_000, j -> {
+                j.protocol = behaviour;
+                j.declared = 774;
+                j.heavyUntilMs = 10_000;
+                j.gcChance = 0.10;
+                j.heavyFrameMs = new double[]{60, 140};
+                j.rates = new double[][]{{0, 15000, 1.1}};
+            });
+            joinCheat("Timer 2x from the join to 6 s (" + v + ")", 10, 15_000, j -> {
+                j.protocol = behaviour;
+                j.declared = 774;
+                j.rates = new double[][]{{0, 6000, 2.0}};
+            });
+        }
+    }
+
+    /** {@link #joinLegit} over several loads (ms), {@code seeds} sessions each. */
+    private static void joinLegitLoads(String name, int seeds, long[] loads,
+                                       java.util.function.Consumer<Join> setup) {
+        long timer = 0;
+        long deficit = 0;
+        long top = 0;
+        for (long load : loads) {
+            long[] r = joinRuns(seeds, j -> {
+                setup.accept(j);
+                j.loadedMs = load + 37L * j.seed;
+            });
+            timer += r[0];
+            deficit += r[1];
+            top = Math.max(top, r[3]);
+        }
+        StringBuilder l = new StringBuilder();
+        for (long load : loads) {
+            l.append(l.length() == 0 ? "" : "/").append(load / 1000);
+        }
+        expect2("timer: " + name + ", load " + l + " s -> clean (timer " + timer + "/" + seeds * loads.length
+                + ", deficit " + deficit + ", buffer max " + top / 10.0 + "/10)", timer == 0 && deficit == 0);
+    }
+
     /** teleports from {@code fromMs} to {@code toMs}, 1-2 s apart. */
     private static long[] joinTeleportsEvery(long seed, long fromMs, long toMs) {
         java.util.Random rnd = new java.util.Random(seed * 31L + 7L);
@@ -4692,7 +4772,13 @@ public final class Units {
 
     /** one {@link #joinSession}. Server times in ms for what the server sends, client times for the rest. */
     private static final class Join {
+        /** The client's behaviour: tick ends from 1.21.2, no PosRot reply and a quiet loaded tick from 26.3. */
         int protocol = PlayerData.PROTOCOL_26_3;
+        /**
+         * the protocol the client declares, 0 = {@link #protocol}. A 26.3 client behind ViaFabricPlus on a
+         * 1.21.11 server behaves as a 26.3 and declares 774.
+         */
+        int declared;
         long seconds = 30;
         long rttMs;
         double fps = 60.0;
@@ -4721,6 +4807,12 @@ public final class Units {
         double gcChance;
         /** The render of the frames in that period, {min, max} ms; null = the fps. */
         double[] heavyFrameMs;
+        /**
+         * the window in the background from this client instant on (two clients and the server on one PC):
+         * frames of {@link #backgroundFrameMs}, irregular. null = never.
+         */
+        double[] backgroundFrameMs;
+        long backgroundFromMs;
         /** Timer: {from, to, rate} in client ms. */
         double[][] rates = new double[0][];
         long seed = 1;
@@ -4742,7 +4834,7 @@ public final class Units {
      */
     private static boolean joinSession(Join j) {
         PlayerData d = fresh();
-        d.setClientProtocol(j.protocol);
+        d.setClientProtocol(j.declared > 0 ? j.declared : j.protocol);
         Check timer = byName(d, "timer");
         dev.prisma.ac.data.TransactionTracker tx = d.getTransactions();
         java.util.Random rnd = new java.util.Random(j.seed);
@@ -4849,6 +4941,10 @@ public final class Units {
                 frame = Math.max(frame,
                         j.heavyFrameMs[0] + (j.heavyFrameMs[1] - j.heavyFrameMs[0]) * rnd.nextDouble());
             }
+            if (j.backgroundFrameMs != null && t >= j.backgroundFromMs) {
+                frame = Math.max(frame, j.backgroundFrameMs[0]
+                        + (j.backgroundFrameMs[1] - j.backgroundFrameMs[0]) * rnd.nextDouble());
+            }
             // 3. the render, after the ticks
             double next = at + frame + stall;
             for (long[] f : j.freezes) {
@@ -4887,10 +4983,11 @@ public final class Units {
                     d.onTeleportConfirm((int) e[2]);
                     break;
                 case 4: {
-                    // like RotationListener.handleFlying
+                    // like RotationListener.handleFlying (the PosRot reply to a confirmation is taken first)
                     double mx = Double.longBitsToDouble(e[2]);
+                    boolean reply = d.takeTeleportReply();
                     d.handleTickPacket(false);
-                    d.countMovePacket();
+                    d.countMovePacket(reply);
                     d.rememberPacketPosition(mx, 64.0, 100.5);
                     d.handleMovement(64.0, mx, 100.5, true);
                     break;

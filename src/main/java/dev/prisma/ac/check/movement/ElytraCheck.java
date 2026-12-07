@@ -233,7 +233,7 @@ public final class ElytraCheck extends AdvantageCheck {
         double speed = Math.sqrt(lastDx * lastDx + lastDy * lastDy + lastDz * lastDz);
         double tolerance = setting("baseTolerance", 0.004) + setting("speedTolerance", 0.003) * speed;
         double excess = best - tolerance;
-        String detail = "scarto=" + MathUtil.round(best, 4)
+        String detail = dev.prisma.ac.gui.Lang.t("scarto=", "offset=") + MathUtil.round(best, 4)
                 + " v=" + MathUtil.round(Math.sqrt(update.getDeltaXZ() * update.getDeltaXZ()
                 + update.getDeltaY() * update.getDeltaY()), 3)
                 + (bestExpected == null ? "" : dev.prisma.ac.gui.Lang.t(" atteso dY=", " expected dY=") + MathUtil.round(bestExpected[1], 4))

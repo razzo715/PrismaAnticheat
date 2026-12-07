@@ -49,7 +49,7 @@ import dev.prisma.ac.util.Clock;
  * The catch-up measured the silence after the LAST tick of the previous frame. In the first seconds after the join
  * the client's ticks are slow (chunk meshes, lighting, the JIT) and now and then one holds a GC pause: a frame of
  * 300 ms showed a silence of 80 ms, because the rest went into running the previous frame's ticks. No catch-up, the
- * floor jumped to the fresh PONG and the last ticks of the frame came out a few ms ahead ("anticipo=0.6ms"); a dozen
+ * floor jumped to the fresh PONG and the last ticks of the frame came out a few ms ahead ("ahead=0.6ms"); a dozen
  * in the first seconds were a flag. Now the first tick packet after a new PONG opens a frame (Minecraft answers the
  * PINGs before running the ticks), and the time lost is measured from the opening of the previous one. Thresholds
  * unchanged, and still nothing is gained: the catch-up only lowers the floor, it never lets a tick past the
@@ -234,7 +234,7 @@ public final class TimerCheck extends Check {
         if (balance > now) {
             double aheadMs = (balance - now) / 1_000_000.0;
             increaseBuffer(1.0, setting("maxBuffer", 10.0),
-                    "anticipo=" + MathUtil.round(aheadMs, 1) + "ms");
+                    dev.prisma.ac.gui.Lang.t("anticipo=", "ahead=") + MathUtil.round(aheadMs, 1) + "ms");
             // The excess tick is not counted: the next one starts from real time.
             balance -= TICK_NANOS;
         } else {

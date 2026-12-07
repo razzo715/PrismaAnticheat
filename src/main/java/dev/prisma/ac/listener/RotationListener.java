@@ -340,6 +340,12 @@ public final class RotationListener extends PacketListenerAbstract {
                 // unreadable action: not judged
             }
 
+        } else if (type == PacketType.Play.Client.PLAYER_LOADED) {
+            // the client says its level is loaded. Only noted (replay, /prisma debug): a client
+            // that never sends it counts as loaded for the server after 60 ticks, and the checks take the end of the
+            // load from its first movement packet
+            data.onPlayerLoaded();
+
         } else if (type == PacketType.Play.Client.CLIENT_TICK_END) {
             // Client tick end: the exact clock for the engine, the
             // timer and the "several things in the same tick" checks.

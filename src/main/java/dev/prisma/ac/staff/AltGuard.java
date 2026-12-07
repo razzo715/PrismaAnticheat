@@ -75,7 +75,7 @@ public final class AltGuard implements Listener {
     private final Map<String, Map<UUID, Seen>> byIp = new HashMap<>();
     /** account -> fingerprints. Main thread only. */
     private final Map<UUID, Set<String>> byAccount = new HashMap<>();
-    /** Notices already given today: account (or "rete:" + fingerprint) -> when. */
+    /** Notices already given today: account (or "net:" + fingerprint) -> when. */
     private final Map<String, Long> alerted = new HashMap<>();
     private String salt;
     private boolean dirty;
@@ -323,7 +323,7 @@ public final class AltGuard implements Listener {
         }
         boolean shared = here.size() > maxAccounts;
         long now = System.currentTimeMillis();
-        String key = shared ? "rete:" + hash : player.getUniqueId().toString();
+        String key = shared ? "net:" + hash : player.getUniqueId().toString();
         Long last = alerted.get(key);
         if (last != null && now - last < DAY) {
             return; // already said today

@@ -251,6 +251,8 @@ public final class PrismaFabric implements DedicatedServerModInitializer {
 
     private void onJoin(ServerPlayer player) {
         PlayerData data = dataManager.create(player.getUUID(), player.getGameProfile().name());
+        // the JOIN_GAME went out before the data existed: the level loads as after it
+        data.onJoin();
         // entities are sent to the client after join, so from here on its view is complete
         try {
             java.util.List<int[]> near = new java.util.ArrayList<>();

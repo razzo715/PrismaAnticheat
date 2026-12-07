@@ -21,6 +21,8 @@ public final class ConnectionListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         dev.prisma.ac.data.PlayerData data = dataManager.create(player.getUniqueId(), player.getName());
+        // the JOIN_GAME may have gone out before the data existed: the level loads as after it
+        data.onJoin();
         // 0.12.1: entities are sent to the client after join, so from here on its view is complete
         // (hits on nonexistent ids). To be safe, also the ones already nearby; if that fails, it is not judged.
         try {

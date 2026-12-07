@@ -95,7 +95,7 @@ public final class ActiveTests implements Listener {
             task.cancel();
         }
         for (ActiveTest test : new ArrayList<>(running.values())) {
-            test.abort("spegnimento");
+            test.abort("shutdown");
         }
         running.clear();
     }
@@ -175,7 +175,7 @@ public final class ActiveTests implements Listener {
             return start.get();
         } catch (RuntimeException error) {
             try {
-                test.abort("errore");
+                test.abort("error");
             } catch (RuntimeException ignored) {
                 // nothing more to take back
             }
@@ -322,7 +322,7 @@ public final class ActiveTests implements Listener {
                 done = !test.target.isOnline() || test.tick(now);
             } catch (RuntimeException error) {
                 plugin.getLogger().warning(dev.prisma.ac.gui.Lang.t("Prova ", "Test ") + test.name() + dev.prisma.ac.gui.Lang.t(" interrotta: ", " interrupted: ") + error);
-                test.abort("errore");
+                test.abort("error");
                 done = true;
             }
             if (done) {
@@ -368,7 +368,7 @@ public final class ActiveTests implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         ActiveTest test = running.remove(event.getPlayer().getUniqueId());
         if (test != null) {
-            test.abort("uscito");
+            test.abort("left");
             test.report(dev.prisma.ac.gui.Lang.t("&7Prova ", "&7Test ") + test.name() + dev.prisma.ac.gui.Lang.t(" su &f", " on &f") + event.getPlayer().getName()
                     + dev.prisma.ac.gui.Lang.t(" &7interrotta: e' uscito dal server.", " &7interrupted: they left the server."));
         }

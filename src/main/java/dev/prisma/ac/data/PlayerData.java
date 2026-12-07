@@ -122,17 +122,32 @@ public final class PlayerData {
     /** 0.12.1: movements that arrived after the last teleport confirmation. */
     private volatile int movesSinceConfirm = 2;
     /**
-     * 0.12.1 (26.3+ clients): a RESPAWN was sent and its teleport is not confirmed yet. After that confirmation the
-     * client does not tick until the new level is loaded, which can take seconds.
+     * 0.12.1 (1.21.2+ clients; before, 26.3+ only): a JOIN_GAME or RESPAWN was sent and its teleport is not
+     * confirmed yet. After that confirmation the client does not tick until the new level is loaded, which can take
+     * seconds: it sends only the tick ends.
      */
     private volatile boolean respawnAwaitingConfirm;
-    /** 0.12.1: the last confirmation came after a RESPAWN on a 26.3+ client (see {@link #RESPAWN_LOAD_MS}). */
+    /**
+     * 0.12.1: the last confirmation came after a JOIN_GAME/RESPAWN on a 1.21.2+ client, or during the load that
+     * followed it (see {@link #RESPAWN_LOAD_MS}).
+     */
     private volatile boolean confirmAfterRespawn;
     /**
-     * 0.12.1: after a RESPAWN (portal, death) a 26.3+ client sends its first movement only once the level is loaded:
-     * the response window after the confirmation waits for it up to this long instead of 1 s.
+     * 0.12.1: after a JOIN_GAME or RESPAWN (portal, death) a 1.21.2+ client sends its first movement only once the
+     * level is loaded: the pause after the confirmation waits for it up to this long instead of 1 s.
      */
     private static final long RESPAWN_LOAD_MS = 15_000L;
+    /**
+     * the player ticks again after the last JOIN_GAME/RESPAWN, so the level is loaded: a movement packet
+     * other than the PosRot reply arrived after the spawn teleport was confirmed (while loading the client sends
+     * only tick ends). true until the first JOIN_GAME/RESPAWN seen.
+     */
+    private volatile boolean levelLoaded = true;
+    /** when {@link #levelLoaded} became true, and when the last JOIN_GAME/RESPAWN was sent. */
+    private volatile long levelLoadedAt;
+    private volatile long spawnSentAt;
+    /** the last spawn was a join (no packets of an old player can still be on the way). */
+    private volatile boolean spawnIsJoin;
     /** 0.12.1: unconfirmed events that turn the view (forced rotation, respawn, clients without confirmation). */
     private volatile long lastViewEvent;
     /** 0.12.1: a teleport confirmation turned the view: the rotation samples to skip. */
@@ -796,6 +811,8 @@ public final class PlayerData {
      * tick end. Network thread.
      */
     private boolean teleportReplyPending;
+    /** the movement packet being handled is that PosRot reply ({@link #takeTeleportReply}). */
+    private boolean replyMovement;
     /** teleport replies among this tick's movement packets: sent when the client handles the teleport. */
     private int teleportRepliesThisTick;
     /** 0.12.1: the position at the last tick end (NaN until there is one). Network thread. */
@@ -1450,6 +1467,13 @@ public final class PlayerData {
         }
         // 0.12.1: a clean on-ground movement becomes the position to bring them back to (Mitigation)
         mitigation.afterMovement(update, lastPrediction, exactEngine.getLast(), dev.prisma.ac.util.Clock.millis());
+        // a movement other than the PosRot reply: the player ticks (RotationListener already said so
+        // through takeTeleportReply; this covers the callers that do not take the reply)
+        boolean reply = replyMovement;
+        this.replyMovement = false;
+        if (!reply) {
+            onPlayerTicking();
+        }
         if (movesSinceConfirm < 2) {
             movesSinceConfirm++; // 0.12.1: the response to a teleport and the movement after it (recentlyTeleported)
         }
@@ -1513,6 +1537,7 @@ public final class PlayerData {
         this.movesThisTick = 0;
         this.teleportRepliesThisTick = 0;
         this.teleportReplyPending = false;
+        this.replyMovement = false;
         this.positionMovesThisTick = 0;
         this.useItemsThisTick = 0;
         // 0.12.1: where the next tick starts from (positions split within the same tick, timer onSplitMove)
@@ -1591,7 +1616,50 @@ public final class PlayerData {
     public boolean takeTeleportReply() {
         boolean reply = teleportReplyPending;
         this.teleportReplyPending = false;
+        this.replyMovement = reply;
+        if (!reply) {
+            onPlayerTicking(); // any other movement packet comes from a player that ticks
+        }
         return reply;
+    }
+
+    /**
+     * a movement packet that is not the PosRot reply. After the spawn teleport of a JOIN_GAME/RESPAWN is
+     * confirmed, the first one says the level is loaded: the pause after the confirmation restarts from here (see
+     * {@link #recentlyTeleported}). Before the confirmation the packets can still be the old player's.
+     */
+    private void onPlayerTicking() {
+        if (levelLoaded || respawnAwaitingConfirm && !spawnIsJoin) {
+            return;
+        }
+        long now = dev.prisma.ac.util.Clock.millis();
+        this.levelLoaded = true;
+        this.levelLoadedAt = now;
+        if (confirmAfterRespawn) {
+            this.movesSinceConfirm = 0;
+        }
+        // a join whose spawn teleport went out before the data existed: that confirmation is not one of ours
+        this.respawnAwaitingConfirm = false;
+        replay.event(now, "LOADED", "ticking after " + (now - spawnSentAt) + " ms");
+    }
+
+    /**
+     * false from a JOIN_GAME/RESPAWN until the player ticks again (the level loaded): a client still
+     * loading sends tick ends and no position, and a knockback cannot move it. Velocity A and E do not judge a window
+     * with no movement before that. At most {@link #RESPAWN_LOAD_MS} from the spawn, as the pause after the
+     * confirmation: a client that sends no movement after the join (its position reminder held back) is judged again
+     * from there.
+     */
+    public boolean isLevelLoaded() {
+        return levelLoaded || dev.prisma.ac.util.Clock.millis() - spawnSentAt >= RESPAWN_LOAD_MS;
+    }
+
+    /** PLAYER_LOADED (1.21.4+). Only noted in the replay and in /prisma debug: it decides nothing. */
+    public void onPlayerLoaded() {
+        long now = dev.prisma.ac.util.Clock.millis();
+        long after = now - spawnSentAt;
+        replay.event(now, "PLAYER_LOADED", after + " ms");
+        debug(dev.prisma.ac.gui.Lang.t("&7livello caricato dopo ", "&7level loaded after ") + after + " ms");
     }
 
     /** true if the client sends the tick end but has skipped several in a row. */
@@ -2427,10 +2495,17 @@ public final class PlayerData {
         // after the confirmation: the response movement (the jump) and the one after (velocity restarts from zero,
         // the engine re-anchors). Over the budget only those; under it, also 250 ms as before
         long sinceConfirm = now - lastTeleportConfirm;
-        // 0.12.1 (26.3+ after a RESPAWN): no PosRot reply, and the first movement comes only once the level is
-        // loaded: that movement and the next play the role of the reply, however long the load took
-        boolean response = movesSinceConfirm < 2
-                && (sinceConfirm < 1000L || confirmAfterRespawn && sinceConfirm < RESPAWN_LOAD_MS);
+        boolean response;
+        if (confirmAfterRespawn) {
+            // 0.12.1 (1.21.2+ after a JOIN_GAME/RESPAWN; before, 26.3+ only): the client loads the level
+            // and sends no movement until then (tick ends only): paused while it loads, at most RESPAWN_LOAD_MS. Once
+            // the player ticks (its first packet that is not the PosRot reply) the response is the usual one, counted
+            // from there: 2 movements, at most 1 s (a still player sends no second movement)
+            response = levelLoaded ? movesSinceConfirm < 2 && now - Math.max(levelLoadedAt, lastTeleportConfirm) < 1000L
+                    : sinceConfirm < RESPAWN_LOAD_MS;
+        } else {
+            response = movesSinceConfirm < 2 && sinceConfirm < 1000L;
+        }
         return lastConfirmOverBudget ? response : response || sinceConfirm < 250L;
     }
 
@@ -2499,7 +2574,27 @@ public final class PlayerData {
         context.dead = false;
         setLastTeleport(dev.prisma.ac.util.Clock.millis());
         badPacketsCheck.resetActionStates();
-        this.respawnAwaitingConfirm = getPhysicsProtocol() >= PROTOCOL_26_3;
+        startLevelLoad(join);
+    }
+
+    /**
+     * the player joined and its data was just made (Bukkit's join event, Fabric's JOIN): the JOIN_GAME may
+     * have gone out before the data existed, unseen. The level loads as after a JOIN_GAME.
+     */
+    public void onJoin() {
+        startLevelLoad(true);
+    }
+
+    /**
+     * a JOIN_GAME/RESPAWN was sent and the client loads the level. Every 1.21.2+ client does, also one that
+     * declares 1.21.x (a 26.3 behind ViaFabricPlus declares 774): after the confirmation it sends only tick ends
+     * until the level is loaded.
+     */
+    private void startLevelLoad(boolean join) {
+        this.respawnAwaitingConfirm = getPhysicsProtocol() >= PROTOCOL_1_21_2;
+        this.levelLoaded = false;
+        this.spawnIsJoin = join;
+        this.spawnSentAt = dev.prisma.ac.util.Clock.millis();
     }
 
     /**
@@ -2578,7 +2673,8 @@ public final class PlayerData {
             this.teleportConfirmTick = getClientTick();
             // before 26.3 the PosRot reply follows the confirmation right away (timer B)
             this.teleportReplyPending = getPhysicsProtocol() < PROTOCOL_26_3;
-            this.confirmAfterRespawn = respawnAwaitingConfirm;
+            // a teleport confirmed during the load (a plugin moving the player on join) keeps the pause
+            this.confirmAfterRespawn = respawnAwaitingConfirm || confirmAfterRespawn && !levelLoaded;
             this.respawnAwaitingConfirm = false;
             if (getPhysicsProtocol() >= PROTOCOL_26_3 && p[10] != 0L) {
                 // 0.12.1 (26.3+): the confirmation carries the position and no PosRot reply follows, so nothing else

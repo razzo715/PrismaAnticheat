@@ -172,7 +172,7 @@ public final class MitigationBench {
             // checks have their own bench (Bench ignores their flags): the hit cancels they cause do not count.
             // Before, the old cinematic detector took those curves for the cinematic camera and hid them.
             if (result != null && result.flags.isEmpty() && !result.aim.isEmpty()) {
-                actions.removeIf(a -> a.startsWith("colpi "));
+                actions.removeIf(a -> a.startsWith("hits "));
             }
             got.put(c.name, actions);
             if (!c.cheat) {
@@ -196,7 +196,7 @@ public final class MitigationBench {
         expect.accept("corrections: FLY hover brought back to the ground (y 64) " + fly.size() + " times",
                 backToGround && fly.stream().anyMatch(a -> a.startsWith("setback ")));
         List<String> nofall = got.getOrDefault("NOFALL (dichiara terra in caduta)", List.of());
-        boolean damage = nofall.stream().anyMatch(a -> a.startsWith("caduta ") && Double.parseDouble(a.substring(7)) > 20.0);
+        boolean damage = nofall.stream().anyMatch(a -> a.startsWith("fall ") && Double.parseDouble(a.substring(5)) > 20.0);
         boolean onTop = nofall.stream().filter(a -> a.startsWith("setback ")).allMatch(a ->
                 Double.parseDouble(a.substring(8)) >= 93.999);
         expect.accept("corrections: NOFALL from 30 blocks -> the server applies the fall, setback only on the platform "
@@ -229,7 +229,7 @@ public final class MitigationBench {
                         }, net, te, 1L, null, null));
                 expect.accept("corrections: dodge (3 blocks sideways and back, " + (te ? "1.21.2+" : "legacy") + ", "
                         + net.name + ") -> hits cancelled and setback at the outbound packet " + acts
-                        + " flag=" + r.flags, firstAt(acts, "istantaneo simulation", out, true)
+                        + " flag=" + r.flags, firstAt(acts, "instant simulation", out, true)
                         && firstAt(acts, "setback", out, false));
             }
         }
@@ -250,7 +250,7 @@ public final class MitigationBench {
                     }
                 }, Scenarios.JITTER, true, 1L, null, null));
         expect.accept("corrections: hit with a teleport (2 blocks forward and back) -> hit cancelled at once " + hit,
-                firstAt(hit, "istantaneo simulation", fwd, true));
+                firstAt(hit, "instant simulation", fwd, true));
 
         // 3) the same split into 3 positions of 0.4 in the same tick (1.21.2+): no step, on its own, is
         // impossible (simulation does not reach 0.5), and 2 extra positions are not enough for the timer B flag (which
@@ -282,12 +282,12 @@ public final class MitigationBench {
                         return steps;
                     }
                 }, Scenarios.PERFECT, true, 1L, null, null));
-        boolean timer = sp.stream().anyMatch(a -> a.startsWith("istantaneo timer"));
+        boolean timer = sp.stream().anyMatch(a -> a.startsWith("instant timer"));
         boolean back = sp.stream().anyMatch(a -> a.startsWith("setback"));
         expect.accept("corrections: split teleport (1.2 blocks in 3 positions in the same tick) -> timer, "
                 + "hits cancelled and setback in the tick of the dodge " + sp + " flag=" + rs.flags, timer && back
-                && firstAt(sp, "istantaneo timer", spl, true) && firstAt(sp, "setback", spl, false)
-                && sp.stream().filter(a -> a.startsWith("istantaneo timer")).allMatch(a -> a.contains("colpi-annullati")));
+                && firstAt(sp, "instant timer", spl, true) && firstAt(sp, "setback", spl, false)
+                && sp.stream().filter(a -> a.startsWith("instant timer")).allMatch(a -> a.contains("hits-cancelled")));
 
         // 4) the honest ones: no instant correction, with all networks, with and without tick end
         int runs = 0;
@@ -305,10 +305,10 @@ public final class MitigationBench {
                         try {
                             withHook(acts, () -> c.maker.run(net, te, s));
                         } catch (RuntimeException broken) {
-                            acts.add("istantaneo error " + broken);
+                            acts.add("instant error " + broken);
                         }
                         runs++;
-                        acts.removeIf(a -> !a.startsWith("istantaneo"));
+                        acts.removeIf(a -> !a.startsWith("instant"));
                         if (!acts.isEmpty() && wrong.size() < 4) {
                             wrong.add(c.name + " [" + (te ? "1.21.2+" : "legacy") + ", " + net.name + "] " + acts.get(0));
                         }
@@ -320,12 +320,12 @@ public final class MitigationBench {
                 + "moves " + wrong, wrong.isEmpty());
     }
 
-    /** Runs with the corrections recorded in {@code acts}; for "istantaneo" (instant) also whether hits were cancelled. */
+    /** Runs with the corrections recorded in {@code acts}; for "instant" also whether hits were cancelled. */
     private static Bench.Result withHook(List<String> acts, java.util.function.Supplier<Bench.Result> run) {
         Mitigation.testHook = (d, a) -> {
             double[] pos = d.getPacketPosition();
             String where = pos == null ? "" : String.format(java.util.Locale.ROOT, " @%.2f,%.2f", pos[0], pos[2]);
-            acts.add(a + (a.startsWith("istantaneo") ? (d.areAttacksBlocked() ? " colpi-annullati" : " colpi-liberi")
+            acts.add(a + (a.startsWith("instant") ? (d.areAttacksBlocked() ? " hits-cancelled" : " hits-free")
                     : "") + where);
         };
         try {
@@ -343,7 +343,7 @@ public final class MitigationBench {
                 String[] p = at < 0 ? new String[0] : a.substring(at + 2).split(",");
                 boolean here = p.length == 2 && Math.abs(Double.parseDouble(p[0]) - xz[0]) < 0.01
                         && Math.abs(Double.parseDouble(p[1]) - xz[1]) < 0.01;
-                return here && (!hitsCancelled || a.contains("colpi-annullati"));
+                return here && (!hitsCancelled || a.contains("hits-cancelled"));
             }
         }
         return false;

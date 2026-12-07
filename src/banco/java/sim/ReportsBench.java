@@ -29,6 +29,65 @@ public final class ReportsBench {
         }
         tuning(expect);
         reports(expect);
+        try {
+            flagsFolder(expect);
+        } catch (Exception broken) {
+            expect.accept("flags/ cleanup: temporary files (" + broken + ")", false);
+        }
+    }
+
+    /**
+     * Found while renaming the data files: at every start the flag log cleanup went through every *.log of flags/, and emptied the
+     * votes, the reports and the old false positives file (their lines are not flag lines), or deleted them when
+     * older than keepDays. Only the players' logs ({@code <uuid>.log}) are cleaned, as before.
+     */
+    private static void flagsFolder(BiConsumer<String, Boolean> expect) throws Exception {
+        File dir = Files.createTempDirectory("prisma-flags").toFile();
+        File flags = new File(dir, "flags");
+        Files.createDirectories(flags.toPath());
+        long now = System.currentTimeMillis();
+        long old = now - 40L * 86_400_000L;
+        UUID anna = new UUID(31, 31);
+        UUID luigi = new UUID(32, 32);
+        // votes (6 fields), a report (7 fields, the fourth a name), the old false positives (5 fields)
+        java.util.Map<String, byte[]> others = new java.util.LinkedHashMap<>();
+        others.put("verdetti.log", (now + "\tAnna\tLuigi\tspeed\tV\ttroppo veloce\n"
+                + (now + 1) + "\tAnna\tLuigi\tfly\tF\tvolo\n").getBytes(StandardCharsets.UTF_8));
+        others.put("segnalazioni.log", (now + "\tAnna\t" + anna + "\tLuigi\t" + luigi + "\tcomando\tvola\n")
+                .getBytes(StandardCharsets.UTF_8));
+        others.put("falsi-positivi.log", "1000\tVecchio\tMario\tspeed\tvecchio dettaglio\n"
+                .getBytes(StandardCharsets.UTF_8));
+        for (java.util.Map.Entry<String, byte[]> e : others.entrySet()) {
+            Files.write(new File(flags, e.getKey()).toPath(), e.getValue());
+        }
+        // no vote for 40 days: the old cleanup deleted the file
+        new File(flags, "falsi-positivi.log").setLastModified(old);
+        // a player's log with a line from 40 days ago, and one not written for 40 days
+        String recent = now + "\treach\tCombat\t1.0\t40\tworld\trecente";
+        File own = new File(flags, luigi + ".log");
+        Files.write(own.toPath(), (old + "\treach\tCombat\t1.0\t40\tworld\tvecchio\n" + recent + "\n")
+                .getBytes(StandardCharsets.UTF_8));
+        File stale = new File(flags, anna + ".log");
+        Files.write(stale.toPath(), (old + "\tfly\tMovement\t1.0\t40\tworld\tvecchio\n").getBytes(StandardCharsets.UTF_8));
+        stale.setLastModified(old);
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("banco");
+        for (int start = 1; start <= 2; start++) {
+            dev.prisma.ac.log.FlagLog log = new dev.prisma.ac.log.FlagLog(dir, logger);
+            log.configure(true, 30, 20_000);
+            log.start();
+            log.shutdown();
+            boolean same = true;
+            for (java.util.Map.Entry<String, byte[]> e : others.entrySet()) {
+                File file = new File(flags, e.getKey());
+                same &= file.isFile() && Arrays.equals(Files.readAllBytes(file.toPath()), e.getValue());
+            }
+            expect.accept("flags/ cleanup, start " + start + ": votes, reports, old false positives untouched", same);
+            List<String> kept = own.isFile() ? Files.readAllLines(own.toPath(), StandardCharsets.UTF_8) : List.of();
+            expect.accept("flags/ cleanup, start " + start + ": <uuid>.log loses the line from 40 days ago ("
+                    + kept.size() + " left)", kept.equals(List.of(recent)));
+            expect.accept("flags/ cleanup, start " + start + ": a <uuid>.log older than keepDays is deleted",
+                    !stale.exists());
+        }
     }
 
     private static void votes(BiConsumer<String, Boolean> expect) throws Exception {

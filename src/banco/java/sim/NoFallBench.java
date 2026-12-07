@@ -152,8 +152,8 @@ final class NoFallBench {
                 fall = Math.max(fall, path.drop);
                 List<Double> back = new ArrayList<>();
                 Mitigation.testHook = (d, a) -> {
-                    if (a.startsWith("caduta ")) {
-                        back.add(Double.parseDouble(a.substring(7)));
+                    if (a.startsWith("fall ")) {
+                        back.add(Double.parseDouble(a.substring(5)));
                     }
                 };
                 Bench.SERVER_PACKETS = c.sent == null ? new ArrayList<>() : c.sent.apply(path);

@@ -279,9 +279,13 @@ public final class FlagLog {
                 p, pages, sorted, first, last);
     }
 
-    /** Cleanup: lines that are too old and files that are too long. */
+    /**
+     * Cleanup: lines that are too old and files that are too long, in the players' logs only. flags/ also holds the
+     * staff's votes, the reports and the old false positives file: their lines are not flag lines, so the cleanup
+     * would empty them.
+     */
     void prune(long now) {
-        File[] files = folder.listFiles((dir, name) -> name.endsWith(".log"));
+        File[] files = folder.listFiles((dir, name) -> isPlayerLog(name));
         if (files == null) {
             return;
         }
@@ -316,6 +320,19 @@ public final class FlagLog {
         if (removedFiles > 0) {
             logger.info(dev.prisma.ac.gui.Lang.t("Registro dei flag: ", "Flag log: ") + removedFiles + dev.prisma.ac.gui.Lang.t(" file piu' vecchi di ", " files older than ") + keepDays
                     + dev.prisma.ac.gui.Lang.t(" giorni cancellati.", " days deleted."));
+        }
+    }
+
+    /** A player's flag log: {@code <uuid>.log}, as {@link #flush()} names it. */
+    private static boolean isPlayerLog(String fileName) {
+        if (!fileName.endsWith(".log")) {
+            return false;
+        }
+        String base = fileName.substring(0, fileName.length() - 4);
+        try {
+            return UUID.fromString(base).toString().equalsIgnoreCase(base);
+        } catch (IllegalArgumentException notUuid) {
+            return false;
         }
     }
 

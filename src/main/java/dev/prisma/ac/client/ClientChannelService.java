@@ -426,8 +426,9 @@ public final class ClientChannelService extends PacketListenerAbstract implement
         }
         try {
             for (String line : Files.readAllLines(statsFile.toPath(), StandardCharsets.UTF_8)) {
-                if (line.startsWith("# dal ")) {
-                    statsSince = line.substring(6).trim();
+                // "# dal " and "regola": the same file written in Italian by older builds
+                if (line.startsWith("# since ") || line.startsWith("# dal ")) {
+                    statsSince = line.substring(line.indexOf(' ', 2) + 1).trim();
                     continue;
                 }
                 String[] parts = line.split("\t", 3);
@@ -435,7 +436,7 @@ public final class ClientChannelService extends PacketListenerAbstract implement
                     continue;
                 }
                 int n = Integer.parseInt(parts[0].trim());
-                (parts[1].equals("regola") ? ruleCounts : combos).put(parts[2], n);
+                (parts[1].equals("rule") || parts[1].equals("regola") ? ruleCounts : combos).put(parts[2], n);
             }
         } catch (IOException | RuntimeException broken) {
             plugin.getLogger().warning("[canali] " + statsFile.getName() + dev.prisma.ac.gui.Lang.t(" illeggibile: si riparte da zero", " unreadable: starting from zero"));
@@ -444,10 +445,10 @@ public final class ClientChannelService extends PacketListenerAbstract implement
 
     private void saveStats() {
         List<String> lines = new ArrayList<>();
-        lines.add("# dal " + statsSince);
-        lines.add("# ingressi<TAB>tipo<TAB>brand | canali (scritto da PrismaAC, /prisma canali)");
-        new LinkedHashMap<>(combos).forEach((k, v) -> lines.add(v + "\tcombinazione\t" + k));
-        new LinkedHashMap<>(ruleCounts).forEach((k, v) -> lines.add(v + "\tregola\t" + k));
+        lines.add("# since " + statsSince);
+        lines.add("# joins<TAB>kind<TAB>brand | channels (written by PrismaAC, /prisma channels)");
+        new LinkedHashMap<>(combos).forEach((k, v) -> lines.add(v + "\tcombo\t" + k));
+        new LinkedHashMap<>(ruleCounts).forEach((k, v) -> lines.add(v + "\trule\t" + k));
         try {
             Files.createDirectories(statsFile.getParentFile().toPath());
             Files.write(statsFile.toPath(), lines, StandardCharsets.UTF_8);

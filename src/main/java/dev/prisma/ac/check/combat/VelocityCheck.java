@@ -213,12 +213,14 @@ public final class VelocityCheck extends Check {
      * a knockback with no movement in its window is judged only where an honest client would surely have
      * sent one. The window must be exact (transactions working, no PINGs held back), the push must lift (on the ground
      * a knockback lifts 0.2-0.4 and the client rises even pushed against a wall: a position over 2e-4 away) and no
-     * ceiling may have been over the head in the last half second (it could stop the rise).
+     * ceiling may have been over the head in the last half second (it could stop the rise). And the level
+     * must be loaded since the last join or respawn (a client still loading sends tick ends and no position).
      */
     private boolean stillJudgeable(PendingVelocity p) {
         long now = dev.prisma.ac.util.Clock.millis();
         return p.y >= STILL_MIN_LIFT && now - data.getContext().ceilingAt >= STILL_CEILING_MS
-                && data.getTransactions().isWorking() && !data.getPingSpoofCheck().pingsHeld(now);
+                && data.getTransactions().isWorking() && !data.getPingSpoofCheck().pingsHeld(now)
+                && data.isLevelLoaded();
     }
 
     // =====================================================================
@@ -242,8 +244,10 @@ public final class VelocityCheck extends Check {
             // No movement in the window. With a knockback that lifts
             // (y >= 0.1) the client would necessarily have moved and
             // sent a position; without it, it could have been a knockback against
-            // the wall it was leaning on: not judged.
-            if (p.y < 0.1 || dev.prisma.ac.util.Clock.millis() - data.getContext().ceilingAt < 500L) {
+            // the wall it was leaning on: not judged. Nor before the level is loaded after a join or
+            // respawn (the client sends tick ends and no position).
+            if (p.y < 0.1 || dev.prisma.ac.util.Clock.millis() - data.getContext().ceilingAt < 500L
+                    || !data.isLevelLoaded()) {
                 return;
             }
             offset = p.horizontal() + p.y;

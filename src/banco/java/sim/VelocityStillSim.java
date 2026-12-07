@@ -43,10 +43,20 @@ import java.util.UUID;
  * or against the wall gets fewer than {@link #MIN_FLAGS_PER_MINUTE} velocity A flags per minute in a session; a
  * 1.21.1 client has a window closed at a tick end; a knockback is judged twice.
  *
+ * <p>The join: the session starts with JOIN_GAME and the teleport to the spawn, and the client loads the
+ * level for 1-10 s, sending only tick ends meanwhile (a 26.3, a 26.3 that declares 774 as behind ViaFabricPlus, a
+ * 1.21.11 with its PosRot reply), hit by a zombie as soon as the server can (PLAYER_LOADED or 60 ticks) or 1-3 ticks
+ * after its first movement after the load, also floating in water and with explosions. Expected: honest players get
+ * no velocity flag; an antiknockback (0%) standing still is flagged after its first movement, within
+ * {@link #JOIN_FLAG_MS}; walking, the antiknockback 0% and 50% are flagged. Hit {@link #LATE_HIT_MS} after the join
+ * with the level not loaded: an antiknockback that never ticks after the join (tick ends only, its position reminder
+ * held back) is flagged within {@link #JOIN_FLAG_MS} of the first hit (the load counts at most 15 s).
+ *
  * <p>Arguments (optional): none = the CI set (two networks, fewer sessions, under two minutes); {@code COMPLETO} =
  * every case (four networks for the open field, three sessions of 60 s each); {@code DEBUG} prints the life of
  * every knockback in the first session of each case; {@code PARZIALI} runs only the partial antiknockbacks (the
- * lift taken, the horizontal 0% or 50%: not required, the first movement after still ticks is not judged).
+ * lift taken, the horizontal 0% or 50%: not required, the first movement after still ticks is not judged);
+ * {@code INGRESSO} runs only the join.
  */
 public final class VelocityStillSim {
 
@@ -55,8 +65,57 @@ public final class VelocityStillSim {
     /** STILL: never moves on its own; STILL_THEN_WALK: 3-10 s still, 1-2 s walking; WALK: walks back and forth. */
     enum Move { STILL, STILL_THEN_WALK, WALK }
 
-    /** Where the player stands. All but OPEN and EDGE have a wall in the direction of the hit (+x, within 30 deg). */
-    enum Scene { OPEN, WALL, SLAB, TRAPDOOR, WEB, POWDER, LADDER, VINE, HONEY, SCAFFOLD, EDGE, NETHERITE, LAG }
+    /**
+     * Where the player stands. All but OPEN, EDGE and the water have a wall in the direction of the hit (+x, within
+     * 30 deg). The join only: WATER floating in deep water with the jump key held, WATER_SINK with no key
+     * (sinking slowly).
+     */
+    enum Scene {
+        OPEN, WALL, SLAB, TRAPDOOR, WEB, POWDER, LADDER, VINE, HONEY, SCAFFOLD, EDGE, NETHERITE, LAG, WATER, WATER_SINK;
+
+        boolean water() {
+            return this == WATER || this == WATER_SINK;
+        }
+    }
+
+    /**
+     * the client that joins. {@code declared}: the protocol it declares; {@code reply}: the PosRot reply
+     * right after the teleport confirmation (before 26.3); {@code quietLoad}: the tick in which the level becomes
+     * loaded sends no movement (26.3). A 26.3 behind ViaFabricPlus on a 1.21.11 server behaves as a 26.3 and
+     * declares 774.
+     */
+    enum Joiner {
+        V26_3(777, false, true, "26.3"),
+        V26_3_AS_774(774, false, true, "26.3/774"),
+        V1_21_11(774, true, false, "1.21.11");
+
+        final int declared;
+        final boolean reply;
+        final boolean quietLoad;
+        final String label;
+
+        Joiner(int declared, boolean reply, boolean quietLoad, String label) {
+            this.declared = declared;
+            this.reply = reply;
+            this.quietLoad = quietLoad;
+            this.label = label;
+        }
+    }
+
+    /**
+     * the first hit after the join. LOAD: as soon as the server can hit (PLAYER_LOADED arrived, or 60
+     * ticks from the join: during a long load); MOVE: 1-3 ticks after the server got the first movement packet after
+     * the load (a position, a rotation or the ground flag).
+     */
+    enum HitAt { LOAD, MOVE }
+
+    /**
+     * how the server side learns of the join. PACKET: the JOIN_GAME seen by the listener
+     * ({@code onRespawnPacket(true)}), then the spawn teleport; EVENT: the data made at the join event
+     * ({@code onJoin}), before the spawn teleport; LATE: the data made after the spawn teleport went out, so its
+     * confirmation is not one of ours.
+     */
+    enum Seen { PACKET, EVENT, LATE }
 
     enum Fate { MOVE, UNJUDGEABLE, NO_MOVE, FALLBACK, SUPERSEDED, DROPPED, PENDING }
 
@@ -66,6 +125,16 @@ public final class VelocityStillSim {
      * 29 a minute still and 27 walking with a zombie, about 43 with a player (one flag every second knockback).
      */
     static final double MIN_FLAGS_PER_MINUTE = 10.0;
+    /**
+     * an antiknockback (0%) that joins must get its first velocity A (or E) flag within this long from its
+     * first movement after the load.
+     */
+    static final long JOIN_FLAG_MS = 6000L;
+    /**
+     * the late hit, past the 15 s the load counts at most: the antiknockback that never ticks after the
+     * join, and an honest client whose load takes longer (only shown).
+     */
+    static final long LATE_HIT_MS = 16_000L;
     private static boolean debug;
 
     private static final Field LIST = field(PendingVelocity.Queue.class, "list");
@@ -110,6 +179,17 @@ public final class VelocityStillSim {
         /** Windows that ended (graded, not superseded) and the knockbacks velocity A judged: never more. */
         int closedJudgeable;
         int gradedA;
+        /** from the join to the first movement packet after the load (server, ms); -1 = none. */
+        long firstMove = -1L;
+        /**
+         * velocity A/E flags, those before that packet, and from it to the first one after it (ms; -1 =
+         * none).
+         */
+        int flagsAE;
+        int flagsBeforeMove;
+        long firstFlagAfterMove = -1L;
+        /** from the join to the first velocity A/E flag (ms; -1 = none). */
+        long firstFlag = -1L;
     }
 
     private static final class Packet {
@@ -170,6 +250,25 @@ public final class VelocityStillSim {
     private int reminder;
     private float lastInF = 99f;
     private boolean lastSneak;
+    // the join (joiner null: the session starts in game)
+    private Joiner joiner;
+    private long loadMs;
+    private HitAt hitAt;
+    private Seen seen = Seen.PACKET;
+    private long firstHitDelay;
+    /** the server hits from this long after the join, whatever the load (-1: by {@link #hitAt}). */
+    private long hitFromJoin = -1L;
+    /** The hits are explosions (velocity E): the client adds them to its velocity. */
+    private boolean explosions;
+    /** client: JOIN_GAME and its teleport arrived; loaded from the first tick at or after loadAt. */
+    private boolean joined;
+    private boolean loaded = true;
+    private long loadAt = Long.MAX_VALUE;
+    /** server: the join, when the player can be hit (PLAYER_LOADED, or 60 ticks), the first movement after the load. */
+    private long joinAt;
+    private long vulnerableAt;
+    private long firstMoveAt = -1L;
+    private boolean hitsStarted;
 
     VelocityStillSim(Attacker attacker, Move move, int cheat, Scene scene, boolean tickEnd, long seed, int latency,
                      int jitter) {
@@ -177,7 +276,7 @@ public final class VelocityStillSim {
         this.move = move;
         this.cheat = cheat;
         this.scene = scene;
-        this.wall = scene != Scene.OPEN && scene != Scene.EDGE;
+        this.wall = scene != Scene.OPEN && scene != Scene.EDGE && !scene.water();
         this.tickEnd = tickEnd;
         this.latency = latency;
         this.jitter = jitter;
@@ -202,7 +301,8 @@ public final class VelocityStillSim {
             client.crouchPose = true;
             client.height = 1.5;
         }
-        client.onGround = true;
+        client.onGround = !scene.water();
+        serverGround = client.onGround;
         client.yaw = lookYaw;
         client.pitch = lookPitch;
         serverPos[0] = homeX;
@@ -232,6 +332,17 @@ public final class VelocityStillSim {
                 result.flagsVelocity++;
                 if (info.startsWith("A")) {
                     result.flagsA++;
+                }
+                if (joiner != null && (info.startsWith("A") || info.startsWith("E"))) {
+                    result.flagsAE++;
+                    if (result.firstFlag < 0L) {
+                        result.firstFlag = now - joinAt;
+                    }
+                    if (firstMoveAt < 0L) {
+                        result.flagsBeforeMove++;
+                    } else if (result.firstFlagAfterMove < 0L) {
+                        result.firstFlagAfterMove = now - firstMoveAt;
+                    }
                 }
                 if (debug) {
                     System.out.println("      t=" + (now - 1_000_000L) + " FLAG velocity " + info);
@@ -302,6 +413,11 @@ public final class VelocityStillSim {
                     }
                 }
                 return GROUND + 1.0;
+            case WATER:
+            case WATER_SINK:
+                // a pool 2 deep (surface at 66), floating with the feet 0.55 under it as on the local server
+                world.water(-8, 8, y, y + 1, -8, 8);
+                return GROUND + 2.0 - 0.5524;
             case EDGE:
                 // a step of slabs ending at x = 1 (half a block: the player walks back up): crouched on its edge,
                 // the hit toward the drop
@@ -363,10 +479,28 @@ public final class VelocityStillSim {
         hitCooldown = 40 + rnd.nextInt(20);
         phaseTicks = 60 + rnd.nextInt(140);
         final double sx = serverPos[0];
-        toServer(now, () -> {
-            data.rememberPacketPosition(sx, floorY, 0.0);
-            data.handleMovement(floorY, sx, 0.0, true);
-        });
+        if (joiner == null) {
+            toServer(now, () -> {
+                data.rememberPacketPosition(sx, floorY, 0.0);
+                data.handleMovement(floorY, sx, 0.0, true);
+            });
+        } else {
+            // JOIN_GAME (RotationListener: onRespawnPacket(true)) and the teleport to the spawn
+            joinAt = now;
+            vulnerableAt = now + 3000L;
+            if (move == Move.WALK) {
+                phaseTicks = 1;
+            }
+            if (seen == Seen.PACKET) {
+                data.onRespawnPacket(true);
+            } else {
+                data.onJoin();
+            }
+            if (seen != Seen.LATE) {
+                data.onTeleportSent(1, sx, floorY, 0.0, false, false, false, 0f, 0f, true, true);
+            }
+            toClient(now, this::clientJoin);
+        }
         while (now < end) {
             long next = Math.min(nextServer, nextFrame);
             if (!up.isEmpty()) {
@@ -424,6 +558,17 @@ public final class VelocityStillSim {
         if (wall && c.velocityPending) {
             sampleWall(data.getPendingVelocities().maxUngraded()[0]);
         }
+        if (joiner != null && !hitsStarted) {
+            // the server hits once the client counts as loaded, or right after its first movement
+            boolean wait = hitFromJoin >= 0L ? now < joinAt + hitFromJoin
+                    : hitAt == HitAt.LOAD ? now < vulnerableAt : firstMoveAt < 0L || now < firstMoveAt + firstHitDelay;
+            if (wait) {
+                sendPing();
+                return;
+            }
+            hitsStarted = true;
+            hitCooldown = 1;
+        }
         if (--hitCooldown <= 0) {
             double strength;
             double extra = 0.0;
@@ -449,17 +594,22 @@ public final class VelocityStillSim {
                 h = strength / 2.0 + extra;
             }
             if (!serverGround) {
-                vy = -0.25 + rnd.nextDouble() * 0.45;
+                // off the ground the vertical is the server's old one: small in water
+                vy = scene.water() ? (rnd.nextDouble() - 0.5) * 0.06 : -0.25 + rnd.nextDouble() * 0.45;
             }
             // the direction: anywhere around, or toward the wall / the drop (+x, within 30 degrees)
-            double a = scene == Scene.OPEN ? rnd.nextDouble() * 2.0 * Math.PI
+            double a = scene == Scene.OPEN || scene.water() ? rnd.nextDouble() * 2.0 * Math.PI
                     : Math.toRadians((rnd.nextDouble() - 0.5) * 60.0);
             double vx = Math.cos(a) * h + (rnd.nextDouble() - 0.5) * 0.01;
             double vz = Math.sin(a) * h + (rnd.nextDouble() - 0.5) * 0.01;
             if (wall) {
                 sampleWall(Math.hypot(vx, vz));
             }
-            data.handleServerVelocity(vx, vy, vz);
+            if (explosions) {
+                data.handleServerExplosion(vx, vy, vz);
+            } else {
+                data.handleServerVelocity(vx, vy, vz);
+            }
             List<PendingVelocity> q = queue();
             Kb kb = new Kb(tracked.size() + 1, now, Math.hypot(vx, vz), vy);
             tracked.put(q.get(q.size() - 1), kb);
@@ -509,6 +659,13 @@ public final class VelocityStillSim {
             return; // Velocity 0%: the packet is dropped
         }
         double keep = cheat == 2 ? 0.0 : cheat == 3 ? 0.5 : 1.0;
+        if (explosions) {
+            // an explosion is added to the velocity
+            client.vx += vx * keep;
+            client.vy += vy;
+            client.vz += vz * keep;
+            return;
+        }
         client.vx = vx * keep;
         client.vy = vy;
         client.vz = vz * keep;
@@ -531,6 +688,22 @@ public final class VelocityStillSim {
 
     private void clientTick() {
         long tickTime = nextTickAt;
+        if (joiner != null && !loaded) {
+            if (!joined) {
+                return; // still in the configuration phase, no play packets
+            }
+            if (tickTime < loadAt) {
+                tickEndOnly(tickTime); // the level is loading: Minecraft ticks, the player does not
+                return;
+            }
+            loaded = true;
+            // PLAYER_LOADED (1.21.4+): from now on the server can hurt the player
+            toServer(tickTime, () -> vulnerableAt = Math.min(vulnerableAt, now));
+            if (joiner.quietLoad) {
+                tickEndOnly(tickTime); // 26.3: the tick in which the level becomes loaded sends no movement
+                return;
+            }
+        }
         sinceKb++;
         float forward = 0f;
         float yaw;
@@ -561,7 +734,8 @@ public final class VelocityStillSim {
         boolean sneak = scene == Scene.SLAB || scene == Scene.EDGE;
         client.yaw = (float) (Math.round(yaw / 0.15) * 0.15);
         client.pitch = (float) (Math.round(lookPitch / 0.15) * 0.15);
-        Client.Input in = Client.Input.of(forward, 0f, false, false);
+        final boolean jump = scene == Scene.WATER; // floating: the jump key held
+        Client.Input in = Client.Input.of(forward, 0f, jump, false);
         in.sneak = sneak;
         client.tick(in);
 
@@ -603,17 +777,22 @@ public final class VelocityStillSim {
             if (inputChanged && tickEnd) {
                 c.inputForward = fIn;
                 c.inputSideways = 0f;
-                c.inputJump = false;
+                c.inputJump = jump;
                 c.inputKnown = true;
                 data.getSuperKnockbackCheck().onInput(fIn, fIn > 0f);
-                data.getJumpResetCheck().onInput(false);
+                data.getJumpResetCheck().onInput(jump);
             }
             if (inputChanged) {
                 c.sneaking = sneak;
                 c.packetSneaking = sneak;
             }
             if (hasPos || hasRot || status) {
-                // RotationListener.handleFlying
+                if (joiner != null && firstMoveAt < 0L) {
+                    firstMoveAt = now; // the player ticks, the level is loaded
+                    result.firstMove = now - joinAt;
+                }
+                // RotationListener.handleFlying (the PosRot reply to a confirmation is taken first)
+                boolean reply = data.takeTeleportReply();
                 data.setOnGround(ground);
                 boolean same = hasPos && data.isSamePacketPosition(px, py, pz);
                 if (isReminder) {
@@ -624,7 +803,7 @@ public final class VelocityStillSim {
                 }
                 data.handleTickPacket(same && hasRot);
                 if (!same) {
-                    data.countMovePacket();
+                    data.countMovePacket(reply);
                 }
                 data.handlePacketSignal(new PacketSignal(PacketSignal.Type.MOVE, 0));
                 if (hasRot) {
@@ -647,6 +826,72 @@ public final class VelocityStillSim {
                 }
             }
             // RotationListener: the tick end only from 1.21.2+ clients
+            if (tickEnd && data.isModernClient()) {
+                snapshot();
+                data.onTickEnd();
+                closed(true);
+            }
+        });
+    }
+
+    /**
+     * the session starts with the join. The server sends JOIN_GAME and the teleport to the spawn; the
+     * client confirms it (before 26.3 the PosRot reply follows), then loads the level for {@code loadMs}: until then
+     * it sends only the tick ends, and the knockbacks it gets wait in its velocity. Loaded, it sends PLAYER_LOADED.
+     */
+    void join(Joiner j, long loadMs, HitAt hitAt, boolean explosions, Seen seen) {
+        this.seen = seen;
+        this.joiner = j;
+        this.loadMs = loadMs;
+        this.hitAt = hitAt;
+        this.explosions = explosions;
+        this.loaded = false;
+        this.firstHitDelay = 50L * (1 + rnd.nextInt(3));
+        data.setClientProtocol(j.declared);
+    }
+
+    /** client: JOIN_GAME and the teleport arrive. */
+    private void clientJoin() {
+        joined = true;
+        loadAt = now + loadMs;
+        toServer(now, () -> data.onTeleportConfirm(1)); // RotationListener: TELEPORT_CONFIRM
+        if (!joiner.reply) {
+            return;
+        }
+        // before 26.3: the PosRot reply right after the confirmation, at the spawn, not on the ground
+        final double px = client.x;
+        final double py = client.y;
+        final double pz = client.z;
+        final float sy = client.yaw;
+        final float sp = client.pitch;
+        sentYaw = sy;
+        sentPitch = sp;
+        toServer(now, () -> {
+            boolean reply = data.takeTeleportReply();
+            data.setOnGround(false);
+            boolean same = data.isSamePacketPosition(px, py, pz);
+            data.handleTickPacket(same);
+            if (!same) {
+                data.countMovePacket(reply);
+            }
+            data.handlePacketSignal(new PacketSignal(PacketSignal.Type.MOVE, 0));
+            MovementContext c = data.getContext();
+            c.yaw = sy;
+            c.pitch = sp;
+            c.yawKnown = true;
+            if (!same) {
+                data.rememberPacketPosition(px, py, pz);
+                snapshot();
+                data.handleMovement(py, px, pz, false, false);
+                closed(false);
+            }
+            data.handleRotation(new Vec2f(sy, sp));
+        });
+    }
+
+    /** a client tick that sends only its tick end (loading, or the 26.3's loaded tick). */
+    private void tickEndOnly(long tickTime) {
+        toServer(tickTime, () -> {
             if (tickEnd && data.isModernClient()) {
                 snapshot();
                 data.onTickEnd();
@@ -713,6 +958,7 @@ public final class VelocityStillSim {
 
     public static void main(String[] args) {
         boolean onlyPartial = false;
+        boolean onlyJoin = false;
         boolean full = false;
         for (String a : args) {
             if (a.equalsIgnoreCase("DEBUG")) {
@@ -721,6 +967,8 @@ public final class VelocityStillSim {
                 onlyPartial = true;
             } else if (a.equalsIgnoreCase("COMPLETO")) {
                 full = true;
+            } else if (a.equalsIgnoreCase("INGRESSO")) {
+                onlyJoin = true;
             }
         }
         long started = System.nanoTime();
@@ -739,7 +987,7 @@ public final class VelocityStillSim {
         System.out.println("A = velocity A flags; catch = sessions with at least " + (int) MIN_FLAGS_PER_MINUTE
                 + " A flags per minute; vel = velocity flags (A-E); other = flags of other checks (only shown);"
                 + " twice = knockbacks judged twice");
-        if (!onlyPartial) {
+        if (!onlyPartial && !onlyJoin) {
             header();
             for (int cheat : new int[]{1, 0}) {
                 for (Attacker att : Attacker.values()) {
@@ -754,7 +1002,7 @@ public final class VelocityStillSim {
                     + " drop within 30 degrees), and the antiknockback in the same places (only shown away from the wall)");
             header();
             for (Scene s : Scene.values()) {
-                if (s == Scene.OPEN) {
+                if (s == Scene.OPEN || s.water()) {
                     continue;
                 }
                 for (int cheat : full || s == Scene.WALL ? new int[]{0, 1} : new int[]{0}) {
@@ -776,6 +1024,9 @@ public final class VelocityStillSim {
                 }
             }
         }
+        if (!onlyPartial) {
+            failures += joinFamily(full);
+        }
         if (full || onlyPartial) {
             System.out.println("partial antiknockbacks (the vertical taken, not required): horiz0 = horizontal 0%,"
                     + " horiz50 = 50%");
@@ -794,6 +1045,250 @@ public final class VelocityStillSim {
         System.out.println(failures == 0 ? "VELOCITY STANDING STILL: ALL OK" : "VELOCITY STANDING STILL: " + failures
                 + " ERRORS");
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    /** the join family; returns the cases not as expected. */
+    private static int joinFamily(boolean full) {
+        int failures = 0;
+        int[][] pings = {{0, 0}, {50, 8}, {150, 25}};
+        long[] loads = {1000, 3000, 5000, 10_000};
+        int seeds = full ? 10 : 3;
+        System.out.println("join: JOIN_GAME and the teleport to the spawn, the level loaded after 1, 3, 5"
+                + " or 10 s (only tick ends until then), " + seeds + " sessions per load. client 26.3 ="
+                + " declares 26.3; 26.3/774 = a 26.3 that declares 774 (ViaFabricPlus); 1.21.11 = declares 774, PosRot"
+                + " reply after the confirmation");
+        System.out.println("hit: load = from when the server can hit (PLAYER_LOADED or 60 ticks: during a long load),"
+                + " move = 1-3 ticks after the first movement packet after the load (position, rotation or ground"
+                + " flag). A/E = velocity A or E flags; before = those before that packet; 1st pkt = that packet from"
+                + " the join (mean s); 1st flag = the first A/E flag from that packet (worst s)");
+        joinHeader();
+        for (int cheat : new int[]{0, 1}) {
+            for (Joiner jn : Joiner.values()) {
+                for (HitAt at : HitAt.values()) {
+                    for (int[] net : pings) {
+                        failures += runJoin(jn, at, Move.STILL, cheat, Scene.OPEN, false, new int[][]{net}, loads,
+                                seeds);
+                    }
+                }
+            }
+        }
+        System.out.println("walking from the load on (antiknockback 0% and horizontal 50%), explosions (velocity E),"
+                + " floating in water (the local server's case: a zombie soon after the join); pings 0, 100, 300");
+        joinHeader();
+        for (int cheat : new int[]{1, 3}) {
+            for (Joiner jn : Joiner.values()) {
+                failures += runJoin(jn, HitAt.MOVE, Move.WALK, cheat, Scene.OPEN, false, pings, loads, seeds);
+            }
+        }
+        for (int cheat : new int[]{0, 1}) {
+            for (Joiner jn : Joiner.values()) {
+                failures += runJoin(jn, cheat == 0 ? HitAt.LOAD : HitAt.MOVE, Move.STILL, cheat, Scene.OPEN, true,
+                        pings, loads, seeds);
+            }
+        }
+        for (Scene water : new Scene[]{Scene.WATER, Scene.WATER_SINK}) {
+            for (Joiner jn : Joiner.values()) {
+                for (HitAt at : HitAt.values()) {
+                    failures += runJoin(jn, at, Move.STILL, 0, water, false, pings, loads, seeds);
+                }
+            }
+        }
+        System.out.println("the data made at the join event (event: before the spawn teleport; late: after it, its"
+                + " confirmation not ours), ping 100. Late with the 1.21.11: its PosRot reply is not known as one,"
+                + " so it ends the load (a limit, only shown)");
+        joinHeader();
+        for (Seen s : new Seen[]{Seen.EVENT, Seen.LATE}) {
+            for (int cheat : new int[]{0, 1}) {
+                for (Joiner jn : Joiner.values()) {
+                    failures += runJoin(jn, cheat == 0 ? HitAt.LOAD : HitAt.MOVE, Move.STILL, cheat, Scene.OPEN,
+                            false, s, new int[][]{pings[1]}, loads, seeds);
+                }
+            }
+        }
+        System.out.println("hit from " + LATE_HIT_MS / 1000L + " s after the join, the level not loaded by then; pings"
+                + " 0, 100, 300. antikb: never ticks after the join (tick ends only, its position reminder held"
+                + " back), 1st flag from the first hit; honest: its load takes 20 s (only shown: the load counts at"
+                + " most 15 s)");
+        joinHeader();
+        for (int cheat : new int[]{1, 0}) {
+            for (Joiner jn : Joiner.values()) {
+                failures += runLateHit(jn, cheat, pings, seeds);
+            }
+        }
+        return failures;
+    }
+
+    private static void joinHeader() {
+        System.out.printf("%-6s %-8s %-15s %-5s %-9s %-7s %-4s %-12s | %4s %4s | %4s %6s %4s %5s | %8s %9s %6s%n",
+                "", "client", "move", "place", "push", "player", "hit", "network", "runs", "kb", "A/E", "before",
+                "vel", "other", "1st pkt", "1st flag", "caught");
+    }
+
+    /** one join case over the networks and the loads, {@code seeds} sessions each. */
+    private static int runJoin(Joiner jn, HitAt at, Move m, int cheat, Scene scene, boolean explosions, int[][] nets,
+                               long[] loads, int seeds) {
+        return runJoin(jn, at, m, cheat, scene, explosions, Seen.PACKET, nets, loads, seeds);
+    }
+
+    private static int runJoin(Joiner jn, HitAt at, Move m, int cheat, Scene scene, boolean explosions, Seen seen,
+                               int[][] nets, long[] loads, int seeds) {
+        int runs = 0;
+        int kbs = 0;
+        int flags = 0;
+        int before = 0;
+        int flagsVelocity = 0;
+        int flagsOther = 0;
+        int caught = 0;
+        int doubles = 0;
+        long moveSum = 0L;
+        int moveN = 0;
+        long worstFlag = -1L;
+        for (int[] net : nets) {
+            for (long load : loads) {
+                for (int s = 0; s < seeds; s++) {
+                    boolean dbg = debug && runs == 0;
+                    if (dbg) {
+                        System.out.println("   --- join " + jn.label + " " + at + " " + m + " " + label(cheat) + " "
+                                + scene + " load " + load + " " + net[0] + "ms");
+                    }
+                    boolean saved = debug;
+                    debug = dbg;
+                    long l = load + 37L * s;
+                    VelocityStillSim sim = new VelocityStillSim(Attacker.ZOMBIE, m, cheat, scene, true,
+                            236L + 31L * s + l + jn.ordinal() * 1000L + at.ordinal() * 101L + net[0] + cheat * 7L
+                                    + scene.ordinal() * 13L + (explosions ? 59L : 0L),
+                            net[0], net[1]);
+                    sim.join(jn, l, at, explosions, seen);
+                    Result r = sim.run((int) (l / 1000L) + 10);
+                    debug = saved;
+                    runs++;
+                    kbs += r.kbs.size();
+                    flags += r.flagsAE;
+                    before += r.flagsBeforeMove;
+                    flagsVelocity += r.flagsVelocity;
+                    flagsOther += r.flagsOther;
+                    doubles += Math.max(0, r.gradedA - r.closedJudgeable);
+                    if (r.firstMove >= 0L) {
+                        moveSum += r.firstMove;
+                        moveN++;
+                    }
+                    if (r.firstFlagAfterMove >= 0L) {
+                        caught++;
+                        worstFlag = Math.max(worstFlag, r.firstFlagAfterMove);
+                    } else {
+                        worstFlag = Long.MAX_VALUE;
+                    }
+                }
+            }
+        }
+        boolean ok;
+        String note;
+        if (doubles > 0) {
+            ok = false;
+            note = "(judged twice)";
+        } else if (seen == Seen.LATE && jn.reply) {
+            ok = true;
+            note = "(a limit: only shown)";
+        } else if (cheat == 0) {
+            ok = flagsVelocity == 0;
+            note = "(honest: 0 expected)";
+        } else {
+            ok = caught == runs && worstFlag <= JOIN_FLAG_MS;
+            note = "(to catch within " + JOIN_FLAG_MS / 1000L + " s of the first movement)";
+        }
+        StringBuilder net = new StringBuilder();
+        for (int[] n : nets) {
+            net.append(net.length() == 0 ? "" : "/").append(2 * n[0]);
+        }
+        String first = worstFlag < 0L ? "-" : worstFlag == Long.MAX_VALUE ? "never"
+                : String.format(Locale.ROOT, "%.2f", worstFlag / 1000.0);
+        System.out.printf(Locale.ROOT, "%-6s %-8s %-15s %-5s %-9s %-7s %-4s %-12s | %4d %4d | %4d %6d %4d %5d |"
+                        + " %8.2f %9s %3d/%-2d %s%n",
+                ok ? "OK" : "ERROR", jn.label, m,
+                scene == Scene.WATER ? "water" : scene == Scene.WATER_SINK ? "sink" : "open",
+                explosions ? "explosion"
+                        : seen == Seen.PACKET ? "knockback" : "kb " + seen.name().toLowerCase(Locale.ROOT),
+                label(cheat), at.name().toLowerCase(Locale.ROOT),
+                "ping " + net, runs, kbs, flags, before, flagsVelocity, flagsOther,
+                moveN == 0 ? -1.0 : moveSum / 1000.0 / moveN, first, caught, runs, note);
+        return ok ? 0 : 1;
+    }
+
+    /**
+     * hit from {@link #LATE_HIT_MS} after the join, the level not loaded by then. The antiknockback (0%)
+     * never ticks after the join (its load never ends: tick ends only) and must be caught in every session within
+     * {@link #JOIN_FLAG_MS} of the first hit. The honest client loads for 20 s: its flags are only shown.
+     */
+    private static int runLateHit(Joiner jn, int cheat, int[][] nets, int seeds) {
+        long load = cheat == 0 ? 20_000L : 3_600_000L;
+        int runs = 0;
+        int kbs = 0;
+        int flags = 0;
+        int before = 0;
+        int flagsVelocity = 0;
+        int flagsOther = 0;
+        int caught = 0;
+        int doubles = 0;
+        long moveSum = 0L;
+        int moveN = 0;
+        long worstFlag = -1L;
+        for (int[] net : nets) {
+            for (int s = 0; s < seeds; s++) {
+                boolean dbg = debug && runs == 0;
+                if (dbg) {
+                    System.out.println("   --- late hit " + jn.label + " " + label(cheat) + " " + net[0] + "ms");
+                }
+                boolean saved = debug;
+                debug = dbg;
+                VelocityStillSim sim = new VelocityStillSim(Attacker.ZOMBIE, Move.STILL, cheat, Scene.OPEN, true,
+                        2360L + 31L * s + jn.ordinal() * 1000L + net[0] + cheat * 7L, net[0], net[1]);
+                sim.join(jn, load, HitAt.LOAD, false, Seen.PACKET);
+                sim.hitFromJoin = LATE_HIT_MS;
+                Result r = sim.run((int) (LATE_HIT_MS / 1000L) + 10);
+                debug = saved;
+                runs++;
+                kbs += r.kbs.size();
+                flags += r.flagsAE;
+                before += r.flagsBeforeMove;
+                flagsVelocity += r.flagsVelocity;
+                flagsOther += r.flagsOther;
+                doubles += Math.max(0, r.gradedA - r.closedJudgeable);
+                if (r.firstMove >= 0L) {
+                    moveSum += r.firstMove;
+                    moveN++;
+                }
+                if (r.firstFlag >= 0L) {
+                    caught++;
+                    worstFlag = Math.max(worstFlag, r.firstFlag - LATE_HIT_MS);
+                } else {
+                    worstFlag = Long.MAX_VALUE;
+                }
+            }
+        }
+        boolean ok;
+        String note;
+        if (doubles > 0) {
+            ok = false;
+            note = "(judged twice)";
+        } else if (cheat == 0) {
+            ok = true;
+            note = "(a limit: only shown)";
+        } else {
+            ok = caught == runs && worstFlag <= JOIN_FLAG_MS;
+            note = "(to catch within " + JOIN_FLAG_MS / 1000L + " s of the first hit)";
+        }
+        StringBuilder net = new StringBuilder();
+        for (int[] n : nets) {
+            net.append(net.length() == 0 ? "" : "/").append(2 * n[0]);
+        }
+        String first = worstFlag < 0L ? "-" : worstFlag == Long.MAX_VALUE ? "never"
+                : String.format(Locale.ROOT, "%.2f", worstFlag / 1000.0);
+        System.out.printf(Locale.ROOT, "%-6s %-8s %-15s %-5s %-9s %-7s %-4s %-12s | %4d %4d | %4d %6d %4d %5d |"
+                        + " %8.2f %9s %3d/%-2d %s%n",
+                ok ? "OK" : "ERROR", jn.label, Move.STILL, "open", "knockback", label(cheat),
+                LATE_HIT_MS / 1000L + "s", "ping " + net, runs, kbs, flags, before, flagsVelocity, flagsOther,
+                moveN == 0 ? -1.0 : moveSum / 1000.0 / moveN, first, caught, runs, note);
+        return ok ? 0 : 1;
     }
 
     private static void header() {

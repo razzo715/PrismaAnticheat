@@ -304,12 +304,13 @@ public final class ReplayService {
         if (!any) {
             out.append(dev.prisma.ac.gui.Lang.t("#  (nessun flag in questa finestra)\n", "#  (no flags in this window)\n"));
         }
-        out.append("#\n# EVENTI: t_ms,tipo,dettaglio\n");
+        out.append(dev.prisma.ac.gui.Lang.t("#\n# EVENTI: t_ms,tipo,dettaglio\n", "#\n# EVENTS: t_ms,type,detail\n"));
         for (ReplayBuffer.Event e : snapshot.events()) {
             out.append(e.time() - t0).append(',').append(e.text().replace('\n', ' ')).append('\n');
         }
-        out.append("#\n# TICK: t_ms,tickClient,x,y,z,yaw,pitch,aTerra,sprint,sneak,usaOggetto,veicolo,")
-                .append("click,colpi,scartoPredizione\n");
+        out.append(dev.prisma.ac.gui.Lang.t(
+                "#\n# TICK: t_ms,tickClient,x,y,z,yaw,pitch,aTerra,sprint,sneak,usaOggetto,veicolo,click,colpi,scartoPredizione\n",
+                "#\n# TICK: t_ms,clientTick,x,y,z,yaw,pitch,onGround,sprint,sneak,usingItem,vehicle,clicks,hits,predictionOffset\n"));
         for (ReplayBuffer.Row r : rows) {
             byte s = r.state();
             out.append(r.time() - t0).append(',').append(r.clientTick()).append(',')

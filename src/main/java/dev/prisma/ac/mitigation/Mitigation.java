@@ -88,7 +88,7 @@ public final class Mitigation {
 
     private static volatile Config config = new Config();
 
-    /** Bench only: the corrections in place of the server ("setback 64.0", "blocchi 2000"...). */
+    /** Bench only: the corrections in place of the server ("setback 64.0", "blocks 2000"...). */
     public static volatile BiConsumer<PlayerData, String> testHook;
 
     private Mitigation() {
@@ -222,12 +222,12 @@ public final class Mitigation {
                 if (brk > 0L) {
                     data.getMitigation().blockBreaking(brk, now);
                 }
-                hook(data, "blocchi " + place + "/" + brk);
+                hook(data, "blocks " + place + "/" + brk);
             }
             case HITS -> {
                 if (ownHits <= 0L && c.hitCancelMs > 0L) {
                     data.blockAttacks(c.hitCancelMs);
-                    hook(data, "colpi " + c.hitCancelMs);
+                    hook(data, "hits " + c.hitCancelMs);
                 }
             }
             case INVENTORY -> {
@@ -242,7 +242,7 @@ public final class Mitigation {
                 if (use > 0L) {
                     data.getMitigation().blockUse(use, now);
                     data.getMitigation().blockPlacing(use, now); // the fast place
-                    hook(data, "uso " + use);
+                    hook(data, "use " + use);
                 }
             }
             default -> {
@@ -297,7 +297,7 @@ public final class Mitigation {
         String amount = String.format(Locale.ROOT, "%.2f", offset);
         data.debug("&7" + what + dev.prisma.ac.gui.Lang.t(": spostamento impossibile di ", ": impossible movement of ") + amount + dev.prisma.ac.gui.Lang.t(" blocchi", " blocks")
                 + (cancel && ms > 0L ? dev.prisma.ac.gui.Lang.t(", colpi annullati ", ", hits cancelled ") + ms + " ms" : "") + (back ? ", setback" : ""));
-        hook(data, "istantaneo " + what + " " + amount);
+        hook(data, "instant " + what + " " + amount);
         if (back && config.setback) {
             setback(data);
         }
@@ -349,7 +349,7 @@ public final class Mitigation {
             return;
         }
         m.lastDismountAt = now;
-        if (hook(data, "scendi dal veicolo")) {
+        if (hook(data, "dismount")) {
             return;
         }
         Platform platform = Platform.get();
@@ -370,7 +370,7 @@ public final class Mitigation {
             return;
         }
         m.lastCloseAt = now;
-        if (hook(data, "inventario chiuso")) {
+        if (hook(data, "inventory closed")) {
             return;
         }
         Platform platform = Platform.get();
@@ -394,7 +394,7 @@ public final class Mitigation {
         if (!config.fallDamage || blocks <= 3.0) {
             return;
         }
-        if (hook(data, "caduta " + Math.round(blocks * 10.0) / 10.0)) {
+        if (hook(data, "fall " + Math.round(blocks * 10.0) / 10.0)) {
             return;
         }
         Platform platform = Platform.get();
