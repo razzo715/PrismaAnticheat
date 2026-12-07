@@ -1,0 +1,75 @@
+name: Release jars
+
+# When a release is published: build the plugin jar and the Fabric mod jar from the release's tag, run the same
+# checks as "Build and compatibility" (Java 21 classes, no PacketEvents inside the Fabric jar) and attach both jars
+# to the release. Only maintainers can publish a release; the token can write the release's files and nothing else
+# is touched.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  jars:
+    name: Plugin and Fabric jars
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Plugin jar
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon -q jar && exit 0
+            echo "::warning::build failed (attempt $attempt of 3): trying again in case it was the network"
+            sleep 15
+          done
+          exit 1
+      - name: Every class loads on Java 21 (Paper 1.21.11)
+        run: python3 .github/scripts/class_version.py 21 'build/libs/PrismaAC-*.jar'
+      - name: Fabric mod jar
+        working-directory: fabric
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon -q build && exit 0
+            echo "::warning::build failed (attempt $attempt of 3): trying again in case it was the network"
+            sleep 30
+          done
+          exit 1
+      - name: No PacketEvents inside the Fabric jar
+        working-directory: fabric
+        run: |
+          found=0
+          for jar in build/libs/*.jar; do
+            case "$jar" in *-sources.jar) continue ;; esac
+            listing=$(unzip -l "$jar")
+            if grep -qiE 'com/github/retrooper/|packetevents[^/]*\.jar' <<< "$listing"; then
+              echo "PacketEvents is bundled in $jar"
+              found=1
+            fi
+          done
+          exit $found
+      - name: Attach the jars to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          files=()
+          for jar in build/libs/PrismaAC-*.jar fabric/build/libs/PrismaAC-fabric-*.jar; do
+            case "$jar" in *-sources.jar|*-javadoc.jar|*-dev.jar) continue ;; esac
+            files+=("$jar")
+          done
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "::error::expected 2 jars, found ${#files[@]}: ${files[*]}"
+            exit 1
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber

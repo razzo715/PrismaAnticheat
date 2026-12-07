@@ -1,0 +1,58 @@
+name: False flag
+description: An honest player got flagged.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. If the flag was right and the player was cheating, there is nothing to fix.
+        A cheat that PrismaAC does **not** catch is a bypass: please report it privately, see SECURITY.md.
+  - type: input
+    id: check
+    attributes:
+      label: Check
+      description: The check that flagged, for example `velocity`, `timer` or `physics`.
+    validations:
+      required: true
+  - type: textarea
+    id: flag
+    attributes:
+      label: Flag lines
+      description: The alert or the lines of `plugins/PrismaAC/flags/<uuid>.log` (and `physics/<name>.log` for physics checks). Remove IP addresses.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What the player was doing
+      description: Where they were and what happened just before (joined, got hit, swam, rode a boat, used a trident...).
+    validations:
+      required: true
+  - type: input
+    id: prisma
+    attributes:
+      label: PrismaAC version
+      placeholder: 0.12.1
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server
+      description: Software and version, for example Paper 1.21.11 or Fabric 26.3.
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client
+      description: Version and anything that changes it (ViaVersion, ViaFabricPlus, mods), and the player's ping.
+      placeholder: 26.3 Fabric with ViaFabricPlus, ping 40 ms
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording (optional)
+      description: If it happens again, `/prisma record <player> legit` while it happens, then attach the file from `plugins/PrismaAC/records`.

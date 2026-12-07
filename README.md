@@ -1,9 +1,10 @@
 # PrismaAC
 
-A modular anticheat for Paper and Spigot servers. PrismaAC replays the vanilla client's physics tick by tick to judge movement. It reads aim at the level of mouse sensitivity steps, and it rebuilds what each client can see to check combat. The design aims to stay quiet on honest players: every check alerts out of the box, but nothing bans anyone until you decide it should.
+A modular anticheat for Paper and Spigot servers, with an experimental Fabric port. PrismaAC replays the vanilla client's physics tick by tick to judge movement. It reads aim at the level of mouse sensitivity steps, and it rebuilds what each client can see to check combat. The design aims to stay quiet on honest players: almost every check alerts out of the box, but nothing bans anyone until you decide it should.
 
 - **Minecraft:** 1.21.11 and 26.1 – 26.3, from one jar
-- **Server:** Paper or Spigot 1.21.11, Paper 26.x
+- **Server:** Paper or Spigot 1.21.11, Paper 26.x; Fabric 26.3 [(experimental)](#fabric-experimental)
+- **Download:** the [releases](../../releases) page
 - **License:** [Apache License 2.0](LICENSE)
 
 ---
@@ -42,13 +43,21 @@ A modular anticheat for Paper and Spigot servers. PrismaAC replays the vanilla c
 
 ## Installation
 
-1. Put `PrismaAC-<version>.jar` in your server's `plugins/` folder.
+1. Put `PrismaAC-<version>.jar` (from the [releases](../../releases), or built with `./gradlew jar`) in your server's `plugins/` folder.
 2. Start the server.
    - If PacketEvents is missing, PrismaAC downloads `packetevents-spigot-2.14.0.jar` from the official GitHub release into `plugins/`. It checks the file's SHA-256 fingerprint, then asks for one restart.
    - To install PacketEvents yourself, set `packetevents.autoInstall: false`.
 3. Join as an operator and run `/prisma settings`.
 
 > Never replace the plugin jar while the server is running: drop the new jar into `plugins/update/` and restart.
+
+## Fabric (experimental)
+
+The `fabric/` folder holds the same anticheat as a server-side Fabric mod for Minecraft 26.3 (Fabric Loader 0.19.5 and Fabric API). It compiles the plugin's checks and passes CI, but it has not run on a live server yet: try it on a test server first.
+
+- Take `PrismaAC-fabric-<version>.jar` from the [releases](../../releases), or build it with Java 25: `cd fabric && ./gradlew build` (the jar is in `fabric/build/libs/`).
+- Install the `packetevents` Fabric mod (2.14.0) next to it. PacketEvents is GPL-3.0, so PrismaAC never bundles it.
+- What works and what is left: [fabric/TODO-FABRIC.md](fabric/TODO-FABRIC.md).
 
 ## Safe defaults, and how to go live
 
@@ -199,6 +208,12 @@ Benches for specific areas run the same way, for example `bancoAura`, `bancoScaf
 - **Well-made aim assist is hard to catch.** Small, rounded and randomized corrections look human. Quantization letter B catches assists that move yaw on the pitch step, but heavily smoothed ones can still slip through.
 - **ESP is not detected, only starved.** Players in line of sight are still sent and can still be highlighted. The anti-ESP is also the most expensive feature: player pairs grow with the square of the player count. Test it in a real match before production, and check that *you* see everyone you should.
 - **Client brands and channels can be spoofed.** They are hints for staff and never lead to an automatic ban.
+
+## Reporting false flags and bypasses
+
+- **False flags and bugs:** open an [issue](../../issues/new/choose). The forms ask for the flag line, the versions and what the player was doing.
+- **Bypasses, crashes and exploits:** please do not open a public issue, it would teach the bypass to everyone. See [SECURITY.md](SECURITY.md).
+- **Code:** see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project layout
 

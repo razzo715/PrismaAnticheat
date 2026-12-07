@@ -1,0 +1,31 @@
+name: Bug
+description: Something does not work (a command, a menu, an error in the console).
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Console output
+      description: The error and the lines around it. Remove IP addresses.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: PrismaAC, server software and version, PacketEvents.
+      placeholder: PrismaAC 0.12.1, Paper 1.21.11, PacketEvents 2.12.1
+    validations:
+      required: true
