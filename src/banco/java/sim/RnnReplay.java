@@ -60,6 +60,8 @@ final class RnnReplay {
         /** the most windows above threshold among the last {@code history} */
         int maxOver;
         int flags;
+        /** the window (1 = the first) that raised the first flag, 0 = none */
+        int firstFlagWindow;
         /** times the history was enough but nobody armed the network */
         int blocked;
         /** windows judged while only a stillsnap flag (not one of today's) was within the last 60 s */
@@ -187,6 +189,9 @@ final class RnnReplay {
                 if (!armed) {
                     out.blocked++;
                     continue;
+                }
+                if (out.flags == 0) {
+                    out.firstFlagWindow = out.windows;
                 }
                 out.flags++;
                 if (armers == Armers.STILLSNAP && !today) {

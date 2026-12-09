@@ -18,6 +18,9 @@ import java.util.Map;
 public final class ConfigUpgrade {
 
     public static final String LADDER = "punish.ladder";
+    /** The MX network's rule: flags with {@code needed} windows above the threshold among the last {@code history}. */
+    public static final String RNN_HISTORY = "checks.rnn.history";
+    public static final String RNN_NEEDED = "checks.rnn.needed";
     /** The key of a ladder step's reason (an id of punishments.yml). */
     public static final String STEP_REASON = "reasonId";
     /** The same key in older builds. */
@@ -63,6 +66,25 @@ public final class ConfigUpgrade {
             }
         }
         return changed;
+    }
+
+    /**
+     * To version 64: the MX network ({@code rnn}) flags with three windows in a row above the threshold, not two.
+     * Both keys change together, and only when they are still 0.12.2's factory 2 and 2: an admin's own rule stays.
+     *
+     * @return how many keys changed
+     */
+    public static int to64(ConfigurationSection config, ConfigurationSection defaults) {
+        if (!config.isSet(RNN_HISTORY) || !config.isSet(RNN_NEEDED) || !defaults.isSet(RNN_HISTORY)
+                || !defaults.isSet(RNN_NEEDED)) {
+            return 0;
+        }
+        if (Math.abs(config.getDouble(RNN_HISTORY) - 2.0) > 1.0e-9 || Math.abs(config.getDouble(RNN_NEEDED) - 2.0) > 1.0e-9) {
+            return 0;
+        }
+        config.set(RNN_HISTORY, defaults.get(RNN_HISTORY));
+        config.set(RNN_NEEDED, defaults.get(RNN_NEEDED));
+        return 2;
     }
 
     /**

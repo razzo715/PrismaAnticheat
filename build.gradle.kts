@@ -135,7 +135,7 @@ tasks.jar {
 //   ./gradlew bancoBot      invisible bot behind the player: humans against killaura (0.12)
 //   ./gradlew bancoRounding rounding: humans' round pitches against cheats that round (0.12)
 //   ./gradlew bancoAfk      anti-AFK macros: humans idle, now and then, rhythmic, digging, farming, fishing against exact, jittered, closed-loop macros
-//   (tuning of the aim checks: java sim.AimTune flags|rnnrules|targetrules|cluster|randomizer)
+//   (tuning of the aim checks: java sim.AimTune flags|rnnrules|rnnwindows|targetrules|cluster|randomizer)
 //   ./gradlew bancoStaff    logs, grouped alerts, stats, replay, zones, autoarmor, anti-crash (0.12)
 //   ./gradlew bancoBaritone baritone: pathing bots against humans who explore, dig, build (0.12)
 //   ./gradlew bancoLiquid   LiquidBounce: rotations within the tick, fixed god bridge, telly reset, superknockback, exact cooldown, blink/fakelag (0.12); the aim is in bancoAura (LB_*)

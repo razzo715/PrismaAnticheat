@@ -161,8 +161,10 @@ public final class PrismaPlugin extends JavaPlugin {
      * 0.12.1: 63 (English names: the default ladder ids warning/kick/tempban, a step's reasonId, gui.theme
      *         dark/classic, client-brand.mode observe/alert/off, the modcheck prefix notice:; the old ones are
      *         still read).
+     * 0.12.3: 64 (rnn: three windows in a row above the threshold to flag, history 3 and needed 3; a config
+     *         still at 0.12.2's 2 and 2 gets them).
      */
-    private static final int CONFIG_VERSION = 63;
+    private static final int CONFIG_VERSION = 64;
 
     @Override
     public void onEnable() {
@@ -489,6 +491,11 @@ public final class PrismaPlugin extends JavaPlugin {
         // adds the jar's keys, which leaves the ladder alone when the server has one.
         if (version < 63) {
             corrected += dev.prisma.ac.compat.ConfigUpgrade.to63(config);
+        }
+        // 0.12.3 (64): the MX network (rnn) flags with three windows in a row above the threshold, not two: a legit
+        // player was flagged at 2 of 2 with p 0.615. Only a config still at the old factory 2 and 2 is changed.
+        if (version < 64) {
+            corrected += dev.prisma.ac.compat.ConfigUpgrade.to64(config, defaults);
         }
         for (java.util.Map.Entry<String, Object> entry : oldFactory.entrySet()) {
             String path = entry.getKey();

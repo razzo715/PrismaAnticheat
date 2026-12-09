@@ -54,6 +54,10 @@ public final class AimTune {
                     args.length > 3 && args[3].equals("tutti"));
             return;
         }
+        if (args.length > 0 && args[0].equals("rnnwindows")) {
+            rnnWindows(args.length > 1 ? Integer.parseInt(args[1]) : 20, args.length > 2 ? Integer.parseInt(args[2]) : 120);
+            return;
+        }
         if (args.length > 0 && args[0].equals("rnnrules")) {
             rnnRules();
             return;
@@ -324,6 +328,103 @@ public final class AimTune {
     }
 
     /** Network rules: sessions flagged with "k windows above t over the last n". */
+    /**
+     * How many windows in a row the MX network needs (history and needed, threshold 0.6, speedNorm 0, standalone):
+     * the bancoAura sessions run once with the factory settings, then every rule judges the same window
+     * probabilities. For each rule: sessions with at least one flag, flags in all, and the window that raised the
+     * first flag (median and 90th percentile, 1 = the first window of the session).
+     */
+    static void rnnWindows(int seeds, int seconds) {
+        int[][] nets = {{15, 3}, {60, 20}, {150, 50}, {300, 120}};
+        java.util.Map<String, String> categories = new java.util.HashMap<>();
+        for (dev.prisma.ac.check.Check c : new dev.prisma.ac.data.PlayerData(new java.util.UUID(0x89L, 0x89L), "rnn")
+                .getChecks()) {
+            categories.put(c.getName(), c.getCategory());
+        }
+        double model = dev.prisma.ac.ml.rnn.RnnService.model().getThreshold();
+        RnnReplay.Rule[] rules = {
+                new RnnReplay.Rule("1 of 1", 0.0, 0.6, 1, 1),
+                new RnnReplay.Rule("2 of 2", 0.0, 0.6, 2, 2),
+                new RnnReplay.Rule("2 of 3", 0.0, 0.6, 3, 2),
+                new RnnReplay.Rule("3 of 3", 0.0, 0.6, 3, 3),
+                new RnnReplay.Rule("3 of 4", 0.0, 0.6, 4, 3)};
+        AuraSim.Profile[] profiles = AuraSim.Profile.values();
+        int[][][] perProfile = new int[profiles.length][rules.length][1];
+        int[][] flagged = new int[2][rules.length];
+        long[][] flags = new long[2][rules.length];
+        List<List<List<Integer>>> first = new ArrayList<>();
+        for (int k = 0; k < 2; k++) {
+            List<List<Integer>> byRule = new ArrayList<>();
+            for (int r = 0; r < rules.length; r++) {
+                byRule.add(new ArrayList<>());
+            }
+            first.add(byRule);
+        }
+        int[] sessions = new int[2];
+        long windows = 0;
+        int mismatches = 0;
+        for (int[] net : nets) {
+            for (int i = 0; i < profiles.length; i++) {
+                AuraSim.Profile p = profiles[i];
+                for (int s = 0; s < seeds; s++) {
+                    RnnReplay log = new RnnReplay();
+                    AimRnnCheck.testProbabilities = log::window;
+                    AuraSim.infoSink = (name, info) -> log.flag(name, categories.get(name));
+                    AuraSim.run(p, 1000L * s + net[0] * 7 + p.slot(), seconds, net[0], net[1]);
+                    int kind = p.human ? 0 : 1;
+                    sessions[kind]++;
+                    for (int r = 0; r < rules.length; r++) {
+                        RnnReplay.Outcome o = log.judge(rules[r], model, RnnReplay.Armers.STANDALONE);
+                        if (r == 0) {
+                            windows += o.windows;
+                        }
+                        // the real check ran with the factory rule (3 of 3): the replay must agree with it
+                        if (r == 3 && o.flags != log.realFlags()) {
+                            mismatches++;
+                        }
+                        flags[kind][r] += o.flags;
+                        if (o.flags > 0) {
+                            flagged[kind][r]++;
+                            perProfile[i][r][0]++;
+                            first.get(kind).get(r).add(o.firstFlagWindow);
+                        }
+                    }
+                }
+            }
+        }
+        AimRnnCheck.testProbabilities = null;
+        AuraSim.infoSink = null;
+        System.out.printf("%nRNN WINDOWS - bancoAura sessions: %d seeds x %d s x 4 networks, threshold 0.6,"
+                + " speedNorm 0, standalone; %d windows judged%n", seeds, seconds, windows);
+        StringBuilder head = new StringBuilder(String.format("%-28s", "sessions with a flag"));
+        for (RnnReplay.Rule r : rules) {
+            head.append(String.format(" %8s", r.name()));
+        }
+        System.out.println(head);
+        for (int i = 0; i < profiles.length; i++) {
+            StringBuilder row = new StringBuilder(String.format("%-6s %-21s", profiles[i].human ? "human" : "cheat",
+                    profiles[i].name()));
+            for (int r = 0; r < rules.length; r++) {
+                row.append(String.format(" %8d", perProfile[i][r][0]));
+            }
+            System.out.println(row);
+        }
+        System.out.printf("%nTOTAL (%d sessions per profile)%n", seeds * nets.length);
+        for (int k = 0; k < 2; k++) {
+            for (int r = 0; r < rules.length; r++) {
+                List<Integer> f = first.get(k).get(r);
+                java.util.Collections.sort(f);
+                String when = f.isEmpty() ? "-" : f.get(f.size() / 2) + " / " + f.get(Math.min(f.size() - 1,
+                        (int) Math.ceil(f.size() * 0.9) - 1));
+                System.out.printf("%-6s %-7s sessions flagged %4d/%d (%5.1f%%), flags %5d, first flag at window"
+                                + " (median / p90) %s%n", k == 0 ? "humans" : "cheats", rules[r].name(), flagged[k][r],
+                        sessions[k], 100.0 * flagged[k][r] / Math.max(1, sessions[k]), flags[k][r], when);
+            }
+        }
+        System.out.println(mismatches == 0 ? "check: the replayed 3 of 3 matches the real check in every session"
+                : "WARNING: the replayed 3 of 3 does not match the real check in " + mismatches + " sessions");
+    }
+
     static void rnnRules() {
         double[][] rules = {{0.911, 3, 5}, {0.94, 3, 5}, {0.94, 4, 5}, {0.95, 3, 5}, {0.95, 4, 6}, {0.955, 3, 6}};
         StringBuilder head = new StringBuilder(String.format("%-22s", "profile"));

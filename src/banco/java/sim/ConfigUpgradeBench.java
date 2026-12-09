@@ -70,6 +70,7 @@ public final class ConfigUpgradeBench {
             aliases(expect);
             shipped(expect, jar, "config.yml");
             shipped(expect, jarItalian, "config-it.yml");
+            rnn(expect, jar, jarItalian);
         } catch (Exception broken) {
             expect.accept("config 63: (" + broken + ")", false);
         }
@@ -234,6 +235,29 @@ public final class ConfigUpgradeBench {
                         && jar.getStringList("checks.modcheck.keys").stream().anyMatch(k -> k.contains("=notice:"))
                         && jar.getStringList("checks.modcheck.keys").stream().noneMatch(k -> k.contains("=avviso:"))
                         && ConfigUpgrade.to63(jar) == 0);
+    }
+
+    /** 63 -> 64: the rnn rule 2 of 2 (0.12.2's factory) becomes the jar's 3 of 3; an admin's own rule stays. */
+    private static void rnn(BiConsumer<String, Boolean> expect, YamlConfiguration jar, YamlConfiguration jarItalian)
+            throws Exception {
+        expect.accept("config 64: config.yml and config-it.yml ship rnn 3 of 3",
+                jar.getInt(ConfigUpgrade.RNN_HISTORY) == 3 && jar.getInt(ConfigUpgrade.RNN_NEEDED) == 3
+                        && jarItalian.getInt(ConfigUpgrade.RNN_HISTORY) == 3 && jarItalian.getInt(ConfigUpgrade.RNN_NEEDED) == 3
+                        && jar.getInt("config-version") == 64 && jarItalian.getInt("config-version") == 64);
+        YamlConfiguration factory = server("checks:\n  rnn:\n    history: 2\n    needed: 2\n", jar);
+        int changed = ConfigUpgrade.to64(factory, jar);
+        YamlConfiguration file = saved(factory);
+        expect.accept("config 64: rnn 2 of 2 -> 3 of 3", changed == 2
+                && file.getInt(ConfigUpgrade.RNN_HISTORY) == 3 && file.getInt(ConfigUpgrade.RNN_NEEDED) == 3);
+        YamlConfiguration mx = server("checks:\n  rnn:\n    history: 1\n    needed: 1\n", jar);
+        YamlConfiguration loose = server("checks:\n  rnn:\n    history: 2\n    needed: 1\n", jar);
+        boolean kept = ConfigUpgrade.to64(mx, jar) == 0 && ConfigUpgrade.to64(loose, jar) == 0
+                && saved(mx).getInt(ConfigUpgrade.RNN_HISTORY) == 1 && saved(mx).getInt(ConfigUpgrade.RNN_NEEDED) == 1
+                && saved(loose).getInt(ConfigUpgrade.RNN_HISTORY) == 2 && saved(loose).getInt(ConfigUpgrade.RNN_NEEDED) == 1;
+        expect.accept("config 64: an admin's own rnn rule (1 of 1, 1 of 2) stays", kept);
+        YamlConfiguration none = server("checks:\n  rnn:\n    enabled: true\n", jar);
+        expect.accept("config 64: no rnn rule in the file, nothing written", ConfigUpgrade.to64(none, jar) == 0
+                && !saved(none).isSet(ConfigUpgrade.RNN_HISTORY) && !saved(none).isSet(ConfigUpgrade.RNN_NEEDED));
     }
 
     private static YamlConfiguration jar(String resource) throws Exception {
