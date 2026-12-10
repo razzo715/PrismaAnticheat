@@ -2,6 +2,10 @@
 
 An anticheat for Paper and Spigot, with an experimental Fabric port. It replays the vanilla client's physics tick by tick, reads aim at the level of mouse sensitivity steps and checks hits against what each client could see. Almost every check only alerts out of the box: nothing bans anyone until you decide it should.
 
+<a href="https://youtu.be/BGJ5BAHOPZs"><img src="https://img.youtube.com/vi/BGJ5BAHOPZs/maxresdefault.jpg" alt="PrismaAC demo video: a legit player, then Speed, Fly, Blink, KillAura, X-Ray and ESP" width="640"></a>
+
+[Demo video](https://youtu.be/BGJ5BAHOPZs) (2 min): a legit player, then Speed, Fly, Blink, KillAura, X-Ray and ESP. The demo server used stricter settings than the defaults.
+
 - **Minecraft:** 1.21.11 and 26.1 – 26.3, from one jar
 - **Server:** Paper or Spigot 1.21.11, Paper 26.x; Fabric 26.3 (experimental)
 - **Download:** [releases](../../releases)
